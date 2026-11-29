@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve, sep } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const run = (script, args) => spawnSync(process.execPath, [join(root, 'scripts', script), ...args], { encoding: 'utf8', windowsHide: true });
@@ -47,6 +47,164 @@ test('beat grid rejects infinite, negative, incomplete and nonfinal rest ranges'
     ['--bpm', '120', '--length', '2', '--chapters', 'A:rest,B:1'],
     ['--bpm', '120', '--length', '2', '--chapters', 'A:0,B:rest'],
   ]) assert.notEqual(run('beatgrid.mjs', args).status, 0, args.join(' '));
+});
+
+test('a longer narration take shifts downstream captions and emphasis without changing the text', (t) => {
+  const dir = workspace(t);
+  const input = join(dir, 'script.json');
+  const script = readJSON(join(root, 'assets/narration-demo.json'));
+  script.cues[1].say = '읽는 법만 기록';
+  script.cues[0].durationMs = 1501;
+  const generate = (file) => {
+    const output = join(dir, file);
+    json(input, script);
+    const result = run('narration-timeline.mjs', [input, '--out', output]);
+    assert.equal(result.status, 0, result.stderr);
+    const data = readFileSync(output, 'utf8');
+    assert.match(data, /^window\.narrationTimeline = /);
+    return JSON.parse(data.slice(data.indexOf('{'), data.lastIndexOf('}') + 1));
+  };
+
+  const original = generate('original.js');
+  assert.equal(original.totalFrames, 118);
+  assert.equal(original.cues[0].endFrame, 46);
+  assert.deepEqual(original.cues[1], {
+    id: 'energy', text: '빛 에너지로 당을 만들어요.', startMs: 1701, endMs: 3501,
+    startFrame: 52, endFrame: 106, marks: [{ label: '당', timeMs: 2701, frame: 82 }],
+  });
+
+  script.cues[0].durationMs += 300;
+  const revised = generate('revised.js');
+  assert.equal(revised.totalFrames, 127);
+  assert.equal(revised.cues[1].text, original.cues[1].text);
+  assert.equal(revised.cues[1].startFrame, 61);
+  assert.deepEqual(revised.cues[1].marks, [{ label: '당', timeMs: 3001, frame: 91 }]);
+});
+
+test('narration timeline rejects invalid cues before writing and protects an existing output', (t) => {
+  const dir = workspace(t);
+  const input = join(dir, 'script.json');
+  const output = join(dir, 'timeline.js');
+  const cue = { id: 'a', text: '빛', durationMs: 1000 };
+  for (const cues of [[cue, cue], [{ ...cue, durationMs: 0 }], [{ ...cue, gapAfterMs: -1 }],
+    [{ ...cue, marks: [{ label: '빛', offsetMs: 1000 }] }],
+    [{ ...cue, marks: [{ label: '빛', offsetMs: 999 }] }]]) {
+    json(input, { cues });
+    assert.notEqual(run('narration-timeline.mjs', [input, '--out', output]).status, 0);
+    assert.ok(!existsSync(output));
+  }
+  json(input, { cues: [cue] });
+  writeFileSync(output, 'previous timeline');
+  assert.notEqual(run('narration-timeline.mjs', [input, '--out', output]).status, 0);
+  assert.equal(readFileSync(output, 'utf8'), 'previous timeline');
+});
+
+function fishFixture(t) {
+  const dir = workspace(t);
+  const script = {
+    leadIn: 0.2, gap: 0.1, tail: 0.4, cues: [
+      { id: 'c01', text: '수치는 5개입니다.', say: '수치는 다섯 개입니다.', durationMs: 1000, marks: [{ label: '5개', offsetMs: 400 }] },
+      { id: 'c02', text: '계속 진행합니다.', durationMs: 1000, marks: [{ label: '계속', offsetMs: 200 }] },
+    ],
+  };
+  const save = () => json(join(dir, 'script.json'), script);
+  save();
+  writeFileSync(join(dir, '.env'), 'FISH_API_KEY=test-secret\nFISH_VOICE=voice-fixture\n');
+  const mock = join(dir, 'fetch.mjs');
+  writeFileSync(mock, `import assert from 'node:assert/strict';
+    import { appendFileSync } from 'node:fs';
+    globalThis.fetch = async (url, options) => {
+      assert.equal(url, 'https://api.fish.audio/v1/tts');
+      assert.equal(options.method, 'POST');
+      assert.equal(options.redirect, 'error');
+      assert.equal(options.headers.Authorization, 'Bearer test-secret');
+      assert.equal(options.headers.model, 'drama-3');
+      const body = JSON.parse(options.body);
+      assert.equal(body.reference_id, 'voice-fixture');
+      assert.equal(body.format, 'pcm');
+      assert.equal(body.sample_rate, 44100);
+      assert.deepEqual(body.prosody, { speed: 1, volume: 0 });
+      appendFileSync(${JSON.stringify(join(dir, 'calls.txt'))}, body.text + '\\n');
+      if (process.env.CHOJEMA_TEST_FISH === 'fail' && body.text.startsWith('계속')) {
+        return new Response('private response content', { status: 402 });
+      }
+      const seconds = body.text.startsWith('수치는') ? (process.env.CHOJEMA_TEST_FISH === 'retake' ? 2 : 1.5) : 1;
+      return new Response(Buffer.alloc(44100 * seconds * 2, 16), { headers: { 'Content-Type': 'application/octet-stream' } });
+    };`);
+  const command = (output, args = [], mode = '') => spawnSync(process.execPath, [
+    '--import', pathToFileURL(mock).href,
+    join(root, 'scripts/fish-narration.mjs'), dir, '--out-dir', join(dir, output), '--ffmpeg', join(dir, 'missing-ffmpeg'), ...args,
+  ], { encoding: 'utf8', windowsHide: true, env: { ...process.env, FISH_API_KEY: '', FISH_AUDIO_API_KEY: '', FISH_VOICE: '', CHOJEMA_TEST_FISH: mode } });
+  const execute = (output, args, mode) => {
+    const result = command(output, args, mode);
+    assert.equal(result.status, 0, result.stderr);
+    assert.doesNotMatch(result.stdout + result.stderr, /test-secret/);
+    return readJSON(join(dir, output, 'narration-state.json'));
+  };
+  const calls = () => {
+    const path = join(dir, 'calls.txt');
+    return existsSync(path) ? readFileSync(path, 'utf8').trim().split('\n') : [];
+  };
+  return { dir, script, save, command, execute, calls };
+}
+
+test('Fish Audio sends only approved lines, caches takes and retimes reviewed audio', (t) => {
+  const { dir, script, save, command, execute, calls } = fishFixture(t);
+  script.narration = 'false';
+  save();
+  assert.notEqual(command('invalid', ['--approved']).status, 0);
+  delete script.narration;
+  save();
+  const draft = execute('draft');
+  assert.deepEqual(calls(), []);
+  assert.ok(draft.cues.every(({ placeholder }) => placeholder));
+  assert.ok(readFileSync(join(dir, 'draft/audio/narration.wav')).subarray(44).every((sample) => sample === 0));
+  assert.notEqual(command('forbidden', ['--only', 'c01']).status, 0);
+  const recorded = execute('recorded', ['--approved']);
+  assert.equal(recorded.ready, false);
+  assert.deepEqual(calls(), script.cues.map(({ say, text }) => say ?? text));
+  assert.equal(recorded.cues[0].rawDurationMs, 1500);
+  assert.equal(readFileSync(join(dir, 'recorded/script.txt'), 'utf8'), '수치는 5개입니다.\n계속 진행합니다.\n');
+
+  for (const [index, cue] of script.cues.entries()) {
+    const take = recorded.cues[index].take;
+    cue.cut = { take, ranges: index === 0 ? [[0, 0.1], [0.4, 0.5]] : [] };
+    cue.at = { take, phrases: index === 0 ? { '5개': 0.7 } : { 계속: 0.2 } };
+  }
+  save();
+  const reviewed = execute('reviewed');
+  assert.equal(reviewed.ready, true);
+  assert.equal(reviewed.generated, 0);
+  assert.equal(calls().length, 2);
+  const timed = readJSON(join(dir, 'reviewed/timed-script.json'));
+  assert.equal(timed.leadInMs, 200);
+  assert.equal(timed.cues[0].durationMs, 1300);
+  assert.deepEqual(timed.cues[0].marks, [{ label: '5개', offsetMs: 500 }]);
+  const wav = readFileSync(join(dir, 'reviewed/audio/narration.wav'));
+  assert.equal(wav.readUInt32LE(40), Math.round(reviewed.totalMs * 44.1) * 2);
+  assert.equal(wav[44 + 200 * 44.1 * 2], 16);
+
+  const retake = execute('retake', ['--approved', '--only', 'c01'], 'retake');
+  assert.equal(calls().length, 3);
+  assert.notEqual(retake.cues[0].take, reviewed.cues[0].take);
+  assert.deepEqual(retake.cues[0].missingMarks, ['5개']);
+  assert.equal(retake.cues[1].take, reviewed.cues[1].take);
+  assert.equal(retake.ready, false);
+  assert.notEqual(command('reviewed', ['--approved', '--force']).status, 0);
+  assert.equal(calls().length, 3);
+});
+
+test('Fish Audio retains completed takes when a later request fails', (t) => {
+  const { dir, command, execute, calls } = fishFixture(t);
+  const failed = command('failed', ['--approved'], 'fail');
+  assert.notEqual(failed.status, 0);
+  assert.match(failed.stderr, /402/);
+  assert.doesNotMatch(failed.stderr, /test-secret|private response content/);
+  assert.ok(!existsSync(join(dir, 'failed')));
+  const resumed = execute('resumed', ['--approved']);
+  assert.equal(resumed.generated, 1);
+  assert.equal(calls().filter((line) => line.startsWith('수치는')).length, 1);
+  assert.equal(calls().filter((line) => line.startsWith('계속')).length, 2);
 });
 
 test('overlapping cuts merge once and the surviving words are retimed', (t) => {

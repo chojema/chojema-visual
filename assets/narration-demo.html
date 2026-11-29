@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>광합성</title>
+<style>
+  @font-face {
+    font-family: Pretendard;
+    src: url('./fonts/PretendardVariable.woff2') format('woff2');
+    font-weight: 45 920;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    height: 100vh;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    padding: 8vh 8vw;
+    background: radial-gradient(ellipse at 50% 45%, #194939, #101d19 68%);
+    color: #f5f4e9;
+    font-family: Pretendard, sans-serif;
+    text-align: center;
+  }
+  h1 { margin: 0; font-size: clamp(18px, 4.5vmin, 48px); }
+  #emphasis {
+    align-self: center;
+    font-size: 21vmin;
+    font-weight: 750;
+    color: #e9f5a7;
+  }
+  #caption { margin: 0; min-height: 1.4em; font-size: clamp(16px, 5vmin, 52px); white-space: pre-wrap; }
+  #play-voice { position: absolute; inset: 1rem 1rem auto auto; }
+</style>
+<h1>광합성</h1>
+<div id="emphasis" aria-hidden="true"></div>
+<p id="caption"></p>
+<button id="play-voice" type="button" hidden>음성과 함께 재생</button>
+<script src="timeline.js"></script>
+<script>
+  const { cues, fps, totalFrames, audio: audioPath } = window.narrationTimeline;
+  const caption = document.querySelector('#caption');
+  const emphasis = document.querySelector('#emphasis');
+
+  window.renderFrame = (frame, renderFps) => {
+    if (renderFps !== fps) throw new Error(`Render at the timeline's ${fps} fps.`);
+    const cue = cues.findLast(({ startFrame }) => startFrame <= frame);
+    const mark = cue?.marks.reduce((latest, item) =>
+      item.frame <= frame && (!latest || item.timeMs >= latest.timeMs) ? item : latest, null);
+    caption.textContent = cue && frame < cue.endFrame ? cue.text : '';
+    emphasis.textContent = mark?.label ?? '';
+  };
+
+  if (!window.__CHOJEMA_RENDER__) {
+    const start = performance.now();
+    let scheduled;
+    let useVoice = false;
+    const audio = audioPath ? new Audio(audioPath) : null;
+    const preview = (now) => {
+      const seconds = useVoice ? audio.currentTime : (now - start) / 1000;
+      const frame = Math.min(totalFrames - 1, Math.floor(seconds * fps));
+      window.renderFrame(frame, fps);
+      if (frame < totalFrames - 1 && (!useVoice || !audio.ended)) scheduled = requestAnimationFrame(preview);
+    };
+    scheduled = requestAnimationFrame(preview);
+    if (audio) {
+      const play = document.querySelector('#play-voice');
+      play.hidden = false;
+      play.addEventListener('click', async () => {
+        try {
+          audio.currentTime = 0;
+          await audio.play();
+          useVoice = true;
+          cancelAnimationFrame(scheduled);
+          scheduled = requestAnimationFrame(preview);
+        } catch {
+          play.textContent = '음성을 다시 재생';
+        }
+      });
+    }
+  }
+</script>
+</html>

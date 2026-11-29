@@ -15,6 +15,7 @@ The skill's description is written so agents recognize requests in English or Ko
 | Blender 3D | Modeling, materials, lighting, cameras, still renders, animation | `.blend`, images, frame sequences, video |
 | three.js 3D | Spinning logos, product turntables, 3D charts, particles and Blender models (`.glb`) inside HTML scenes and decks | HTML, MP4 |
 | 2D motion graphics | Moving type and shapes, shape morphs, scene transitions | HTML, video |
+| Narrated explainers | Course openings, charts timed to speech, and Fish Audio cloned narration after approval | HTML, MP4, cue timeline |
 | Product videos | Demos built from real app screens, feature explainers, product ads | HTML, MP4 |
 | Motion showreels | Brand motif transformations, music-synced cuts | Video |
 | Footage editing | Trims, transcript-based silence removal, captions and B-roll | Edited video, edit decision list, retimed transcript |
@@ -136,6 +137,8 @@ Prepare only the tools your task needs. The skill provides production instructio
 | PowerPoint visual elements and effects | An editing connector with verified support, or Microsoft PowerPoint on Windows (COM through PowerShell or an available Python COM bridge) |
 | PowerPoint basic shapes and file generation | Python and [python-pptx](https://python-pptx.readthedocs.io/) or another supported generator; native editing and playback checks require a separate compatible environment |
 | Beat grid calculation | [Node.js](https://nodejs.org/en/download) |
+| Narration timeline | Node.js. Use FFprobe to measure recordings and FFmpeg to add audio to MP4 |
+| Fish Audio narration | Node.js 22 or later, a Fish Audio API key, and the chosen cloned voice ID |
 | Transcript-based edit plans | Node.js and a timed transcript (word or segment level) |
 | Local transcription | FFmpeg 8.0 or later with Whisper support and a [whisper.cpp model](https://huggingface.co/ggerganov/whisper.cpp), or another local transcription tool |
 | Transcript-based video edits | Node.js, [FFmpeg and FFprobe](https://ffmpeg.org/download.html), the source video and transcript |
@@ -169,6 +172,27 @@ Render at 1920x1080, 30 fps, and save the .blend and MP4 to output.
 $chojema-visual Make a 15-second product demo from the app screens and logo in assets.
 Show the key feature with real screens and have each card carry into the next scene.
 ```
+
+**Explainer from a script or recording**
+
+```text
+$chojema-visual Make a course opening from my photosynthesis script.
+Show me a silent draft first. After I approve, generate narration with my configured
+Fish Audio voice and export an MP4 with captions and highlights timed to the speech.
+```
+
+```text
+$chojema-visual Use script.md and narration.wav to make a course opening.
+Keep the original wording in captions and highlight the chart as each key number is spoken.
+Save editable HTML and an MP4 with narration to output.
+```
+
+```text
+$chojema-visual Make a silent motion draft from my photosynthesis script.
+Save the HTML and cue timeline so I can add my recording later.
+```
+
+See the [narrated video guide](references/narrated-video.md) (in Korean) for Fish Audio setup, a sample script, and an HTML scene.
 
 **Silence removal from footage**
 
@@ -219,10 +243,10 @@ This design limits what is read to the type and size of the task; it is not a me
 | --- | --- |
 | [SKILL.md](SKILL.md) | Skill identifier, task routing and shared production rules |
 | [agents/openai.yaml](agents/openai.yaml) | Display name and default prompt |
-| `references/` | Guides for 3D, three.js 3D, 2D motion, product videos, showreels, editing, PowerPoint visual elements, presentations, rendering and audio (in Korean) |
-| `scripts/` | HTML video renderer, transcript-based editing tools, beat grid calculator |
+| `references/` | Guides for 3D, three.js 3D, 2D motion, narrated explainers, product videos, showreels, editing, PowerPoint visual elements, presentations, rendering and audio (in Korean) |
+| `scripts/` | HTML video renderer, transcript-based editing tools, beat grid and narration timeline calculators |
 | `assets/` | HTML video and slide deck samples, Blender scene sample, templates, synthesized audio, three Korean fonts (Pretendard, Gowun Batang, Gowun Dodum; usage in [runtime and sources](references/sources.md), in Korean) |
-| [tests/helpers.test.mjs](tests/helpers.test.mjs) | Automated tests for editing, transcript conversion, beat grid, HTML renderer (including the first WebGL frame) and Blender sample |
+| [tests/helpers.test.mjs](tests/helpers.test.mjs) | Automated tests for editing, transcript conversion, beat grid, narration timeline, HTML renderer (including the first WebGL frame) and Blender sample |
 | [LICENSE](LICENSE) | MIT License |
 | [CHANGELOG.md](CHANGELOG.md) | Changes per version (in Korean) |
 | [README.md](README.md) / [README.en.md](README.en.md) | Installation and usage guide in Korean / English |
@@ -239,6 +263,8 @@ Run commands from the folder containing this README. Keep your actual project fi
 | [media-edit.mjs](scripts/media-edit.mjs) | Input validation, timeline handling and output protection shared by both editors |
 | [whisper-transcript.mjs](scripts/whisper-transcript.mjs) | Converts Whisper output from FFmpeg, whisper.cpp and others into the editors' transcript format |
 | [beatgrid.mjs](scripts/beatgrid.mjs) | Computes scene times and frame ranges on a constant beat grid |
+| [narration-timeline.mjs](scripts/narration-timeline.mjs) | Generates a shared frame timeline for captions and visual emphasis |
+| [fish-narration.mjs](scripts/fish-narration.mjs) | Builds a silent draft, generates and caches approved takes, and retimes the scene from the recorded audio |
 
 Beat grid example. The tool does not analyze music files, so confirm the BPM or beat period separately.
 
@@ -246,7 +272,7 @@ Beat grid example. The tool does not analyze music files, so confirm the BPM or 
 node scripts/beatgrid.mjs --bpm 120 --fps 30 --length 8 --chapters "Intro:4,Morph:8,Outro:rest"
 ```
 
-Run any of the five direct tools with `--help` to see its options. `media-edit.mjs` is used internally by the editors. The editing tools write a plan by default and render video only with `--apply`. Input formats and examples are in the [footage editing guide](references/editing.md) (in Korean).
+Run any of the command-line tools with `--help` to see its options. `media-edit.mjs` provides shared helpers. The editing tools write a plan by default and render video only with `--apply`. Input formats and examples are in the [footage editing guide](references/editing.md) (in Korean).
 
 ### Viewing the samples
 
@@ -260,7 +286,7 @@ The slide deck sample can be navigated with the arrow keys, Page Up, Page Down, 
 node --test tests/helpers.test.mjs
 ```
 
-The tests cover beat grid ranges, merging of cut ranges, transcript retiming, chained edits, Whisper output conversion, renderer argument checks, input validation and protection of existing files. With FFmpeg installed they also check a real edit of a synthetic video, including output streams and duration; without it those tests are skipped. Set `CHOJEMA_PLAYWRIGHT` (the Playwright package path) and, if needed, `CHOJEMA_BROWSER` (a headless Chromium executable) to test real MP4 output from the HTML renderer. Set `CHOJEMA_BLENDER` to the path of `blender.exe` (not `blender-launcher.exe`) to test building and rendering the Blender sample scene.
+The tests cover beat grid ranges, narration retiming, merging of cut ranges, transcript retiming, chained edits, Whisper output conversion, renderer argument checks, input validation and protection of existing files. With FFmpeg installed they also check a real edit of a synthetic video, including output streams and duration; without it those tests are skipped. Set `CHOJEMA_PLAYWRIGHT` (the Playwright package path) and, if needed, `CHOJEMA_BROWSER` (a headless Chromium executable) to test real MP4 output from the HTML renderer. Set `CHOJEMA_BLENDER` to the path of `blender.exe` (not `blender-launcher.exe`) to test building and rendering the Blender sample scene.
 
 The following was verified for version 1.3.1 on 2026-11-09.
 
@@ -293,6 +319,7 @@ When you include a bundled font in your outputs, keep that font's OFL notice fil
 ## License
 
 The documents, scripts and samples are provided under the [MIT License](LICENSE).
+The Fish Audio narration code includes the original [script-to-motion MIT notice](licenses/script-to-motion-MIT.txt).
 
 The bundled fonts are not covered by the MIT License; each follows its own SIL Open Font License 1.1.
 

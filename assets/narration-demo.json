@@ -1,0 +1,18 @@
+{
+  "cues": [
+    {
+      "id": "light",
+      "text": "식물은 빛을 받아요.",
+      "durationMs": 1500,
+      "gapAfterMs": 200,
+      "marks": [{ "label": "빛", "offsetMs": 600 }]
+    },
+    {
+      "id": "energy",
+      "text": "빛 에너지로 당을 만들어요.",
+      "durationMs": 1800,
+      "gapAfterMs": 400,
+      "marks": [{ "label": "당", "offsetMs": 1000 }]
+    }
+  ]
+}

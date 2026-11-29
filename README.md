@@ -13,6 +13,7 @@
 | Blender 3D | 모델링, 재질, 조명, 카메라, 정지 렌더, 애니메이션 | `.blend`, 이미지, 프레임 시퀀스, 영상 |
 | three.js 3D | HTML 장면과 발표 자료 안의 회전 로고, 제품 턴테이블, 3D 차트, 파티클, Blender 모델(`.glb`) 표시 | HTML, MP4 |
 | 2D 모션 그래픽 | 글자와 도형의 움직임, 형태 변환, 장면 전환 | HTML, 영상 |
+| 내레이션 영상 | 강의 오프닝, 발화에 맞춘 그래프, 승인 후 Fish Audio 클론 보이스 자동 생성 | HTML, MP4, 대사별 시간표 |
 | 제품 영상 | 실제 앱 화면을 이용한 시연, 기능 설명, 제품 광고 | HTML, MP4 |
 | 모션 쇼릴 | 브랜드 모티프 변형, 음악 박자에 맞춘 구성 | 영상 |
 | 촬영본 편집 | 구간 삭제, 전사 기반 무음 제거, 자막과 보조 장면 구성 | 편집 영상, 편집 결정 목록, 재배치된 전사문 |
@@ -134,6 +135,8 @@ Antigravity와 OpenCode를 포함해 여러 에이전트에 공통 배포하려�
 | PowerPoint 시각 요소와 효과 | 지원 기능을 확인한 편집 연결 도구 또는 Windows Microsoft PowerPoint(COM, PowerShell이나 사용 가능한 Python COM 연결) |
 | PowerPoint 기본 도형과 파일 생성 | Python과 [python-pptx](https://python-pptx.readthedocs.io/) 등 지원되는 생성 도구. 네이티브 편집과 재생 확인은 별도 환경 필요 |
 | 박자표 계산 | [Node.js](https://nodejs.org/en/download) |
+| 내레이션 시간표 | Node.js. 음성이 있으면 길이 측정에 FFprobe, MP4에 음성을 붙일 때 FFmpeg 사용 |
+| Fish Audio 자동 내레이션 | Node.js 22 이상, Fish Audio API 키와 클론 보이스 ID |
 | 전사 기반 편집 계획 | Node.js, 시각이 있는 전사문(단어 또는 구간 단위) |
 | 로컬 전사 | Whisper 지원 FFmpeg 8.0 이상과 [whisper.cpp 모델](https://huggingface.co/ggerganov/whisper.cpp), 또는 다른 로컬 전사 도구 |
 | 전사 기반 영상 편집 | Node.js, [FFmpeg와 FFprobe](https://ffmpeg.org/download.html), 원본 영상과 전사문 |
@@ -167,6 +170,27 @@ $chojema-visual product.blend의 제품이 천천히 회전하는 6초 애니메
 $chojema-visual assets의 앱 화면과 로고로 15초 제품 시연 영상을 만들어 줘.
 핵심 기능을 실제 화면으로 보여 주고, 카드가 다음 장면으로 이어지게 구성해 줘.
 ```
+
+**대본·녹음으로 설명 영상 만들기**
+
+```text
+$chojema-visual 광합성 원고로 강의 오프닝을 만들어 줘.
+먼저 무음 초안을 보여 주고, 승인하면 설정해 둔 Fish Audio 클론 보이스로
+내레이션을 생성해 자막과 화면 강조를 맞춘 MP4를 만들어 줘.
+```
+
+```text
+$chojema-visual 원고.md와 내레이션.wav로 강의 오프닝을 만들어 줘.
+원문을 살려 자막을 넣고, 핵심 수치를 말하는 순간 그래프를 강조해 줘.
+편집 가능한 HTML과 음성이 포함된 MP4를 output에 저장해 줘.
+```
+
+```text
+$chojema-visual 광합성 대본으로 무음 모션 초안을 만들어 줘.
+나중에 녹음을 붙일 수 있도록 대사별 시간표와 HTML을 저장해 줘.
+```
+
+[내레이션 영상 지침](references/narrated-video.md)에서 Fish Audio 설정과 대본·HTML 견본을 확인할 수 있습니다.
 
 **촬영본 무음 제거**
 
@@ -217,10 +241,10 @@ $chojema-visual proposal.pptx의 3쪽 설명을 편집 가능한 흐름도로 �
 | --- | --- |
 | [SKILL.md](SKILL.md) | 스킬 식별자, 작업 선택과 공통 제작 지침 |
 | [agents/openai.yaml](agents/openai.yaml) | 표시 이름과 기본 호출 문구 |
-| `references/` | 3D, three.js 3D, 2D 모션, 제품 영상, 쇼릴, 편집, PowerPoint 시각 요소, 발표 자료, 렌더링, 오디오 지침 |
-| `scripts/` | HTML 영상 렌더러, 전사 기반 편집, 박자표 계산 도구 |
+| `references/` | 3D, three.js 3D, 2D 모션, 내레이션 영상, 제품 영상, 쇼릴, 편집, PowerPoint 시각 요소, 발표 자료, 렌더링, 오디오 지침 |
+| `scripts/` | HTML 영상 렌더러, 전사 기반 편집, 박자표와 내레이션 시간표 계산 도구 |
 | `assets/` | HTML 영상과 발표 자료 견본, Blender 장면 견본, 서식, 합성 오디오, 한국어 글꼴 3종(Pretendard, Gowun Batang, Gowun Dodum. 용도는 [실행 환경과 자료 출처](references/sources.md)) |
-| [tests/helpers.test.mjs](tests/helpers.test.mjs) | 편집, 전사 변환, 박자표, HTML 렌더러(WebGL 첫 프레임 포함), Blender 견본의 자동 검사 |
+| [tests/helpers.test.mjs](tests/helpers.test.mjs) | 편집, 전사 변환, 박자표, 내레이션 시간표, HTML 렌더러(WebGL 첫 프레임 포함), Blender 견본의 자동 검사 |
 | [LICENSE](LICENSE) | MIT 라이선스 |
 | [CHANGELOG.md](CHANGELOG.md) | 버전별 변경 기록 |
 | [README.md](README.md) / [README.en.md](README.en.md) | 한국어 / 영어 설치와 사용 안내 |
@@ -237,6 +261,8 @@ $chojema-visual proposal.pptx의 3쪽 설명을 편집 가능한 흐름도로 �
 | [media-edit.mjs](scripts/media-edit.mjs) | 두 편집기가 공유하는 입력 검증, 시간표 처리와 출력 보호 |
 | [whisper-transcript.mjs](scripts/whisper-transcript.mjs) | FFmpeg·whisper.cpp 등의 Whisper 출력을 편집 도구의 전사문으로 변환 |
 | [beatgrid.mjs](scripts/beatgrid.mjs) | 일정한 박자 간격으로 장면의 시간과 프레임 범위를 계산 |
+| [narration-timeline.mjs](scripts/narration-timeline.mjs) | 대사별 자막과 강조 시점에 공통으로 쓰는 프레임 시간표 생성 |
+| [fish-narration.mjs](scripts/fish-narration.mjs) | 무음 초안 생성, 승인 후 대사별 음성 생성과 캐시, 실제 음성 기준 시간표 갱신 |
 
 박자표 계산 예시입니다. 이 도구는 음악 파일의 박자를 분석하지 않으므로 BPM이나 박자 간격은 별도로 확인합니다.
 
@@ -244,7 +270,7 @@ $chojema-visual proposal.pptx의 3쪽 설명을 편집 가능한 흐름도로 �
 node scripts/beatgrid.mjs --bpm 120 --fps 30 --length 8 --chapters "도입:4,변형:8,마무리:rest"
 ```
 
-직접 실행하는 다섯 도구의 옵션은 `--help`로 확인할 수 있습니다. `media-edit.mjs`는 편집기 내부에서 사용합니다. 편집 도구는 기본적으로 계획 파일을 만들고, `--apply`를 지정했을 때 실제 영상을 생성합니다. 입력 형식과 실행 예시는 [영상 편집 지침](references/editing.md)을 참고합니다.
+직접 실행하는 도구의 옵션은 `--help`로 확인할 수 있습니다. `media-edit.mjs`는 보조 도구에서 공통으로 사용합니다. 편집 도구는 기본적으로 계획 파일을 만들고, `--apply`를 지정했을 때 실제 영상을 생성합니다. 입력 형식과 실행 예시는 [영상 편집 지침](references/editing.md)을 참고합니다.
 
 ### 견본 보기
 
@@ -258,7 +284,7 @@ node scripts/beatgrid.mjs --bpm 120 --fps 30 --length 8 --chapters "도입:4,변
 node --test tests/helpers.test.mjs
 ```
 
-자동 검사는 박자표 범위, 삭제 구간 병합, 전사문 시간 재배치, 연속 편집, Whisper 출력 변환, 렌더러 인자 검증, 입력 검증과 기존 파일 보호를 확인합니다. FFmpeg가 있으면 합성 영상의 실제 편집과 출력 스트림, 길이도 검사하며, 없으면 해당 실행 검사를 건너뜁니다. `CHOJEMA_PLAYWRIGHT`(Playwright 패키지 경로)와 필요하면 `CHOJEMA_BROWSER`(헤드리스 Chromium 실행 파일)를 지정하면 HTML 렌더러의 실제 MP4 출력도 검사합니다. `CHOJEMA_BLENDER`에 `blender.exe` 경로(`blender-launcher.exe` 아님)를 지정하면 Blender 견본 장면의 생성과 렌더도 검사합니다.
+자동 검사는 박자표 범위, 내레이션 재동기화, 삭제 구간 병합, 전사문 시간 재배치, 연속 편집, Whisper 출력 변환, 렌더러 인자 검증, 입력 검증과 기존 파일 보호를 확인합니다. FFmpeg가 있으면 합성 영상의 실제 편집과 출력 스트림, 길이도 검사하며, 없으면 해당 실행 검사를 건너뜁니다. `CHOJEMA_PLAYWRIGHT`(Playwright 패키지 경로)와 필요하면 `CHOJEMA_BROWSER`(헤드리스 Chromium 실행 파일)를 지정하면 HTML 렌더러의 실제 MP4 출력도 검사합니다. `CHOJEMA_BLENDER`에 `blender.exe` 경로(`blender-launcher.exe` 아님)를 지정하면 Blender 견본 장면의 생성과 렌더도 검사합니다.
 
 버전 1.3.1, 2026. 11. 09. 기준으로 다음 범위를 확인했습니다.
 
@@ -291,6 +317,7 @@ node --test tests/helpers.test.mjs
 ## 라이선스
 
 문서, 스크립트와 견본은 [MIT 라이선스](LICENSE)로 제공합니다.
+Fish Audio 내레이션 코드에 사용한 원본의 [script-to-motion MIT 고지](licenses/script-to-motion-MIT.txt)를 포함합니다.
 
 포함된 글꼴은 MIT 라이선스의 적용 대상이 아니며, 각 글꼴의 SIL Open Font License 1.1을 따릅니다.
 

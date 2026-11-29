@@ -1,4 +1,6 @@
 # Render and test byproducts (the renderer runtime is installed per project)
+.env
+.tts-cache/
 node_modules/
 render-runtime/
 .chojema-render-*/
