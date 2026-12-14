@@ -7,6 +7,7 @@ import { parseArgs, parseEnv } from 'node:util';
 import { readJSON } from './media-edit.mjs';
 import { buildTimeline, writeTimeline } from './narration-timeline.mjs';
 import { SR, applyReview, estimateSeconds, pcmBuffer, stripTags, wavBuffer } from './narration-audio.mjs';
+import { checkFfmpeg, checkSeed, localApp, readReference, synthesizeVoxcpm, voxcpmConfig } from './voxcpm.mjs';
 
 // Fish Audio request and preview/approval workflow adapted from kstost/script-to-motion (90d84ee).
 const usage = 'Usage: node fish-narration.mjs PROJECT --out-dir NEW_DIR [--fps 30] [--placeholder | --approved [--only ID,ID | --force]] [--ffmpeg PATH]';
@@ -74,18 +75,27 @@ function draftCues(script, config) {
     if (typeof say !== 'string' || !say.trim() || /<\/?\s*(fast|slow)\b[^>]*>/i.test(say)) {
       throw new Error(`${cue.id}: provide spoken text without fast/slow tags.`);
     }
+    const voxcpm = config.model === 'voxcpm2';
+    if (voxcpm && speed !== 1) throw new Error(`${cue.id}: VoxCPM has no speed control. Remove speed from this line.`);
     if (speed !== 1 && (cue.speedBy !== 'user' || !Number.isFinite(speed) || speed <= 0)) {
       throw new Error(`${cue.id}: a speed change needs the user's explicit decision.`);
     }
     validateReview(cue);
+    const spoken = voxcpm ? stripTags(say) : say;
+    if (!spoken) throw new Error(`${cue.id}: no spoken text is left after removing tags.`);
     const gap = cue.gapAfter ?? (i === script.cues.length - 1 ? config.tail : config.gap);
     if (!Number.isFinite(gap) || gap < 0) throw new Error(`${cue.id}: gapAfter must be nonnegative seconds.`);
-    return { ...cue, say, speed, text: cue.text ?? stripTags(say), durationMs: cue.durationMs ?? milliseconds(estimateSeconds(say)),
+    return { ...cue, ...(voxcpm && { seed: checkSeed(cue.seed ?? config.seed, cue.id) }), say: spoken, speed,
+      text: cue.text ?? stripTags(say), durationMs: cue.durationMs ?? milliseconds(estimateSeconds(spoken)),
       gapAfterMs: cue.gapAfterMs ?? milliseconds(gap) };
   });
 }
 
 function requestBody(cue, config) {
+  if (config.model === 'voxcpm2') return {
+    text: cue.say, reference: config.voice, prompt_text: config.promptText, cfg_value: config.cfg_value,
+    do_normalize: false, denoise: false, dit_steps: config.dit_steps, seed: cue.seed,
+  };
   return {
     text: cue.say, reference_id: config.voice, format: 'pcm', sample_rate: SR,
     latency: 'normal', temperature: config.temperature, top_p: config.top_p,
@@ -115,9 +125,9 @@ function cachedTake(cache, request) {
   const pointer = join(cache, `${request}.take`);
   if (!existsSync(pointer)) return null;
   const id = readFileSync(pointer, 'utf8').trim();
-  if (!takeId(id)) throw new Error('Invalid take in the local Fish Audio cache.');
+  if (!takeId(id)) throw new Error('Invalid take in the local narration cache.');
   const pcm = pcmBuffer(readFileSync(join(cache, `${id}.pcm`)));
-  if (hash(request, pcm) !== id) throw new Error('The local Fish Audio cache audio failed its integrity check.');
+  if (hash(request, pcm) !== id) throw new Error('The local narration cache audio failed its integrity check.');
   return { id, pcm };
 }
 
@@ -194,12 +204,23 @@ async function main() {
   }
   const silent = script.narration === false;
   if (silent && values.approved) throw new Error('Set narration to true before requesting synthesis.');
-  const voice = silent ? '' : (script.voice || setting(root, 'FISH_VOICE'));
-  const apiKey = values.approved ? setting(root, 'FISH_API_KEY', 'FISH_AUDIO_API_KEY') : '';
-  if ((voice && (typeof voice !== 'string' || !voice.trim())) || (values.approved && (!voice || !apiKey))) {
+  const engine = script.engine ?? 'fish';
+  if (!['fish', 'voxcpm'].includes(engine)) throw new Error('engine must be "fish" or "voxcpm".');
+  const voxcpm = engine === 'voxcpm';
+  const reference = voxcpm && !silent
+    ? readReference(root, setting(root, 'VOXCPM_REFERENCE_AUDIO'), setting(root, 'VOXCPM_REFERENCE_TEXT')) : null;
+  if (voxcpm && values.approved && !reference) {
+    throw new Error('Approved VoxCPM synthesis needs VOXCPM_REFERENCE_AUDIO and VOXCPM_REFERENCE_TEXT.');
+  }
+  const voice = voxcpm ? reference?.sha256 ?? '' : silent ? '' : (script.voice || setting(root, 'FISH_VOICE'));
+  const apiKey = values.approved && !voxcpm ? setting(root, 'FISH_API_KEY', 'FISH_AUDIO_API_KEY') : '';
+  if ((voice && (typeof voice !== 'string' || !voice.trim())) || (values.approved && !voxcpm && (!voice || !apiKey))) {
     throw new Error('Approved synthesis needs FISH_API_KEY and the chosen Fish Audio voice ID (FISH_VOICE or script.voice).');
   }
-  const config = configFor(script, voice.trim());
+  const config = voxcpm
+    ? { ...configFor({ ...script, model: undefined, temperature: undefined, top_p: undefined, speed: undefined }, voice),
+        ...voxcpmConfig(script), promptText: reference?.text }
+    : configFor(script, voice.trim());
   const cues = draftCues(script, config);
   const fps = Number(values.fps);
   const uniqueFiles = new Set(cues.map(({ id }) => id.toLowerCase()));
@@ -207,6 +228,12 @@ async function main() {
   buildTimeline({ leadInMs: config.leadInMs, cues }, fps);
   const only = values.only === undefined ? null : new Set(values.only.split(',').map((id) => id.trim()));
   if (only && [...only].some((id) => !cues.some((cue) => cue.id === id))) throw new Error('--only contains an unknown cue ID.');
+  let synthesizeCue = (body) => synthesize(body, config.model, apiKey);
+  if (voxcpm && values.approved) {
+    const origin = localApp(setting(root, 'VOXCPM_URL') || 'http://127.0.0.1:8808');
+    checkFfmpeg(values.ffmpeg);
+    synthesizeCue = (body) => synthesizeVoxcpm(body, reference, origin, values.ffmpeg);
+  }
 
   const cache = join(root, '.tts-cache');
   const lockPath = join(cache, 'run.lock');
@@ -223,7 +250,7 @@ async function main() {
       const request = hash(JSON.stringify([cue.id, config.model, body]));
       let take = voice ? cachedTake(cache, request) : null;
       if (values.approved && (values.force || (only ? only.has(cue.id) : !take))) {
-        take = cacheTake(cache, request, await synthesize(body, config.model, apiKey));
+        take = cacheTake(cache, request, await synthesizeCue(body));
         generated += 1;
         console.log(`${cue.id}: ${duration(take.pcm)} ms recorded.`);
       }

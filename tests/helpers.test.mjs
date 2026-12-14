@@ -207,6 +207,166 @@ test('Fish Audio retains completed takes when a later request fails', (t) => {
   assert.equal(calls().filter((line) => line.startsWith('계속')).length, 2);
 });
 
+function voxcpmFixture(t) {
+  const dir = workspace(t);
+  const script = {
+    engine: 'voxcpm', cues: [
+      { id: 'c01', text: '수치는 5개입니다.', say: '[차분하게] 수치는 다섯 개입니다.', marks: [{ label: '5개', offsetMs: 400 }] },
+      { id: 'c02', text: '계속 진행합니다.' },
+    ],
+  };
+  const save = () => json(join(dir, 'script.json'), script);
+  save();
+  writeFileSync(join(dir, 'ref.wav'), 'reference-audio');
+  writeFileSync(join(dir, 'ref.txt'), '참조 대본입니다.\n');
+  writeFileSync(join(dir, '.env'), 'VOXCPM_REFERENCE_AUDIO=ref.wav\nVOXCPM_REFERENCE_TEXT=ref.txt\n');
+  const mock = join(dir, 'fetch.mjs');
+  writeFileSync(mock, `import assert from 'node:assert/strict';
+    import { appendFileSync, readFileSync } from 'node:fs';
+    const api = 'http://127.0.0.1:8808/gradio_api';
+    const served = 'C:\\\\Temp\\\\audio #1.wav';
+    let text;
+    globalThis.fetch = async (url, options) => {
+      appendFileSync(${JSON.stringify(join(dir, 'requests.txt'))}, url + '\\n');
+      assert.equal(options.redirect, 'error');
+      if (process.env.CHOJEMA_TEST_VOXCPM === 'down') throw new TypeError('fetch failed');
+      if (url === api + '/upload') {
+        const file = options.body.get('files');
+        assert.equal(file.name, 'reference.wav');
+        assert.equal(await file.text(), readFileSync(${JSON.stringify(join(dir, 'ref.wav'))}, 'utf8'));
+        return Response.json(['uploaded.wav']);
+      }
+      if (url === api + '/call/generate') {
+        const { data } = JSON.parse(options.body);
+        text = data[0];
+        appendFileSync(${JSON.stringify(join(dir, 'calls.txt'))}, JSON.stringify(data) + '\\n');
+        return Response.json({ event_id: 'job' });
+      }
+      if (url === api + '/call/generate/job') {
+        return new Response(process.env.CHOJEMA_TEST_VOXCPM === 'fail' && text.startsWith('계속')
+          ? 'event: error\\ndata: null\\n\\n'
+          : 'event: heartbeat\\ndata: null\\n\\nevent: complete\\ndata: ' + JSON.stringify([{ path: served }, 42]) + '\\n\\n');
+      }
+      assert.equal(url, api + '/file=' + encodeURIComponent(served));
+      const wav = Buffer.alloc(44 + 48000 * 2, 16);
+      wav.write('RIFF', 0); wav.writeUInt32LE(wav.length - 8, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16);
+      wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22); wav.writeUInt32LE(48000, 24); wav.writeUInt32LE(96000, 28);
+      wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.writeUInt32LE(wav.length - 44, 40);
+      return new Response(wav);
+    };`);
+  const command = (output, args = [], mode = '', env = {}) => spawnSync(process.execPath, [
+    '--import', pathToFileURL(mock).href, join(root, 'scripts/fish-narration.mjs'), dir, '--out-dir', join(dir, output), ...args,
+  ], { encoding: 'utf8', windowsHide: true, env: { ...process.env, VOXCPM_URL: '', VOXCPM_REFERENCE_AUDIO: '', VOXCPM_REFERENCE_TEXT: '',
+    CHOJEMA_TEST_VOXCPM: mode, ...env } });
+  const execute = (output, args, mode) => {
+    const result = command(output, args, mode);
+    assert.equal(result.status, 0, result.stderr);
+    return readJSON(join(dir, output, 'narration-state.json'));
+  };
+  const lines = (file) => existsSync(join(dir, file)) ? readFileSync(join(dir, file), 'utf8').trim().split('\n') : [];
+  return { dir, script, save, command, execute, requests: () => lines('requests.txt'), calls: () => lines('calls.txt').map((line) => JSON.parse(line)) };
+}
+const noFfmpeg = () => spawnSync('ffmpeg', ['-version'], { windowsHide: true }).status !== 0;
+
+test('VoxCPM sends only approved lines and keys its cache on the reference and settings', (t) => {
+  if (noFfmpeg()) return t.skip('FFmpeg is not installed');
+  const { dir, script, save, execute, requests, calls } = voxcpmFixture(t);
+  assert.ok(execute('draft').cues.every(({ placeholder }) => placeholder));
+  assert.deepEqual(requests(), []);
+
+  const recorded = execute('recorded', ['--approved']);
+  assert.equal(recorded.generated, 2);
+  assert.equal(recorded.model, 'voxcpm2');
+  assert.deepEqual(recorded.cues.map(({ rawDurationMs }) => rawDurationMs), [1000, 1000]);
+  const upload = { path: 'uploaded.wav', meta: { _type: 'gradio.FileData' } };
+  assert.deepEqual(calls(), ['수치는 다섯 개입니다.', '계속 진행합니다.'].map((text) =>
+    [text, '', upload, true, '참조 대본입니다.', 2, false, false, 10, 42]));
+  assert.equal(readFileSync(join(dir, 'recorded/script.txt'), 'utf8'), '수치는 5개입니다.\n계속 진행합니다.\n');
+
+  const sent = requests().length;
+  assert.equal(execute('cached', ['--approved']).generated, 0);
+  for (const [index, cue] of script.cues.entries()) {
+    const { take } = recorded.cues[index];
+    cue.cut = { take, ranges: index === 0 ? [[0, 0.1]] : [] };
+    cue.at = { take, phrases: index === 0 ? { '5개': 0.6 } : {} };
+  }
+  save();
+  const reviewed = execute('reviewed');
+  assert.equal(reviewed.ready, true);
+  assert.deepEqual(readJSON(join(dir, 'reviewed/timed-script.json')).cues[0].marks, [{ label: '5개', offsetMs: 500 }]);
+  assert.equal(requests().length, sent);
+  assert.equal(execute('only', ['--approved', '--only', 'c02']).generated, 1);
+  assert.equal(execute('force', ['--approved', '--force']).generated, 2);
+
+  script.cues[1].seed = 7;
+  save();
+  assert.equal(execute('cue-seed', ['--approved']).generated, 1);
+  assert.equal(calls().at(-1).at(-1), 7);
+  const changes = [
+    () => { script.seed = 43; }, () => { script.cfg_value = 2.5; }, () => { script.dit_steps = 12; },
+    () => writeFileSync(join(dir, 'ref.wav'), 'another-voice'), () => writeFileSync(join(dir, 'ref.txt'), '다른 대본입니다.'),
+  ];
+  for (const [i, change] of changes.entries()) {
+    change();
+    save();
+    const state = execute(`change-${i}`, ['--approved']);
+    assert.equal(state.generated, i === 0 ? 1 : 2);   // c02 keeps its own seed
+  }
+});
+
+test('VoxCPM retains completed takes when a later line fails or the app is not running', (t) => {
+  if (noFfmpeg()) return t.skip('FFmpeg is not installed');
+  const { dir, command, execute, calls, requests } = voxcpmFixture(t);
+  const down = command('down', ['--approved'], 'down');
+  assert.notEqual(down.status, 0);
+  assert.match(down.stderr, /VoxCPM app did not respond/);
+  assert.equal(requests().length, 1);
+  const failed = command('failed', ['--approved'], 'fail');
+  assert.notEqual(failed.status, 0);
+  assert.match(failed.stderr, /VoxCPM could not generate/);
+  assert.ok(!existsSync(join(dir, 'down')) && !existsSync(join(dir, 'failed')));
+  assert.ok(requests().every((url) => url.startsWith('http://127.0.0.1:8808/')));
+  assert.equal(execute('resumed', ['--approved']).generated, 1);
+  assert.equal(calls().filter(([text]) => text.startsWith('수치는')).length, 1);
+});
+
+test('VoxCPM rejects speed, remote addresses and missing settings before any request', (t) => {
+  const { dir, script, save, command, requests } = voxcpmFixture(t);
+  const rejects = (pattern, args = ['--approved'], env = {}) => {
+    const result = command('rejected', args, '', env);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, pattern);
+  };
+  for (const url of ['http://192.168.0.10:8808', 'http://127.0.0.1.example.com:8808', 'http://127.0.0.1@example.com', 'https://example.com', 'nonsense']) {
+    rejects(/VOXCPM_URL/, undefined, { VOXCPM_URL: url });
+  }
+  rejects(/needs FFmpeg/, ['--approved', '--ffmpeg', join(dir, 'missing-ffmpeg')]);
+  rejects(/VOXCPM_REFERENCE_AUDIO/, undefined, { VOXCPM_REFERENCE_AUDIO: join(dir, 'missing.wav') });
+  const change = (target, values, pattern) => {
+    const previous = { ...target };
+    Object.assign(target, values);
+    save();
+    rejects(pattern, []);
+    for (const key of Object.keys(target)) delete target[key];
+    Object.assign(target, previous);
+  };
+  change(script, { speed: 1.1 }, /no speed control/);
+  change(script.cues[0], { speed: 0.9 }, /c01: VoxCPM has no speed control/);
+  change(script.cues[0], { speed: 0.9, speedBy: 'user' }, /c01: VoxCPM has no speed control/);
+  change(script.cues[0], { say: '[차분하게]' }, /no spoken text/);
+  change(script.cues[0], { seed: -1 }, /seed/);
+  change(script, { cfg_value: 4 }, /cfg_value/);
+  change(script, { dit_steps: 0 }, /dit_steps/);
+  change(script, { engine: 'voxcmp' }, /engine/);
+  save();
+  writeFileSync(join(dir, 'ref.txt'), ' \n');
+  rejects(/must not be empty/);
+  writeFileSync(join(dir, '.env'), '');
+  rejects(/needs VOXCPM_REFERENCE_AUDIO/);
+  assert.deepEqual(requests(), []);
+  assert.ok(!existsSync(join(dir, 'rejected')));
+});
+
 test('overlapping cuts merge once and the surviving words are retimed', (t) => {
   const { dir, input, cuts } = fixture(t);
   const result = run('apply-cuts.mjs', [input, '--cuts', cuts, '--out-dir', join(dir, 'edit')]);

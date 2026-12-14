@@ -15,7 +15,7 @@ The skill's description is written so agents recognize requests in English or Ko
 | Blender 3D | Modeling, materials, lighting, cameras, still renders, animation | `.blend`, images, frame sequences, video |
 | three.js 3D | Spinning logos, product turntables, 3D charts, particles and Blender models (`.glb`) inside HTML scenes and decks | HTML, MP4 |
 | 2D motion graphics | Moving type and shapes, shape morphs, scene transitions | HTML, video |
-| Narrated explainers | Course openings, charts timed to speech, and Fish Audio cloned narration after approval | HTML, MP4, cue timeline |
+| Narrated explainers | Course openings, charts timed to speech, and cloned narration after approval with Fish Audio or local VoxCPM2 | HTML, MP4, cue timeline |
 | Product videos | Demos built from real app screens, feature explainers, product ads | HTML, MP4 |
 | Motion showreels | Brand motif transformations, music-synced cuts | Video |
 | Footage editing | Trims, transcript-based silence removal, captions and B-roll | Edited video, edit decision list, retimed transcript |
@@ -139,6 +139,7 @@ Prepare only the tools your task needs. The skill provides production instructio
 | Beat grid calculation | [Node.js](https://nodejs.org/en/download) |
 | Narration timeline | Node.js. Use FFprobe to measure recordings and FFmpeg to add audio to MP4 |
 | Fish Audio narration | Node.js 22 or later, a Fish Audio API key, and the chosen cloned voice ID |
+| Local VoxCPM2 narration | Node.js 22 or later, FFmpeg, the [VoxCPM2](https://github.com/OpenBMB/VoxCPM) web app running on this PC, and a reference recording with its transcript |
 | Transcript-based edit plans | Node.js and a timed transcript (word or segment level) |
 | Local transcription | FFmpeg 8.0 or later with Whisper support and a [whisper.cpp model](https://huggingface.co/ggerganov/whisper.cpp), or another local transcription tool |
 | Transcript-based video edits | Node.js, [FFmpeg and FFprobe](https://ffmpeg.org/download.html), the source video and transcript |
@@ -192,7 +193,7 @@ $chojema-visual Make a silent motion draft from my photosynthesis script.
 Save the HTML and cue timeline so I can add my recording later.
 ```
 
-See the [narrated video guide](references/narrated-video.md) (in Korean) for Fish Audio setup, a sample script, and an HTML scene.
+See the [narrated video guide](references/narrated-video.md) (in Korean) for Fish Audio and local VoxCPM2 setup, a sample script, and an HTML scene.
 
 **Silence removal from footage**
 
@@ -265,6 +266,7 @@ Run commands from the folder containing this README. Keep your actual project fi
 | [beatgrid.mjs](scripts/beatgrid.mjs) | Computes scene times and frame ranges on a constant beat grid |
 | [narration-timeline.mjs](scripts/narration-timeline.mjs) | Generates a shared frame timeline for captions and visual emphasis |
 | [fish-narration.mjs](scripts/fish-narration.mjs) | Builds a silent draft, generates and caches approved takes, and retimes the scene from the recorded audio |
+| [voxcpm.mjs](scripts/voxcpm.mjs) | Module `fish-narration.mjs` uses to generate takes with the local VoxCPM2 app |
 
 Beat grid example. The tool does not analyze music files, so confirm the BPM or beat period separately.
 

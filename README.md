@@ -13,7 +13,7 @@
 | Blender 3D | 모델링, 재질, 조명, 카메라, 정지 렌더, 애니메이션 | `.blend`, 이미지, 프레임 시퀀스, 영상 |
 | three.js 3D | HTML 장면과 발표 자료 안의 회전 로고, 제품 턴테이블, 3D 차트, 파티클, Blender 모델(`.glb`) 표시 | HTML, MP4 |
 | 2D 모션 그래픽 | 글자와 도형의 움직임, 형태 변환, 장면 전환 | HTML, 영상 |
-| 내레이션 영상 | 강의 오프닝, 발화에 맞춘 그래프, 승인 후 Fish Audio 클론 보이스 자동 생성 | HTML, MP4, 대사별 시간표 |
+| 내레이션 영상 | 강의 오프닝, 발화에 맞춘 그래프, 승인 후 Fish Audio나 로컬 VoxCPM2 클론 보이스 자동 생성 | HTML, MP4, 대사별 시간표 |
 | 제품 영상 | 실제 앱 화면을 이용한 시연, 기능 설명, 제품 광고 | HTML, MP4 |
 | 모션 쇼릴 | 브랜드 모티프 변형, 음악 박자에 맞춘 구성 | 영상 |
 | 촬영본 편집 | 구간 삭제, 전사 기반 무음 제거, 자막과 보조 장면 구성 | 편집 영상, 편집 결정 목록, 재배치된 전사문 |
@@ -137,6 +137,7 @@ Antigravity와 OpenCode를 포함해 여러 에이전트에 공통 배포하려�
 | 박자표 계산 | [Node.js](https://nodejs.org/en/download) |
 | 내레이션 시간표 | Node.js. 음성이 있으면 길이 측정에 FFprobe, MP4에 음성을 붙일 때 FFmpeg 사용 |
 | Fish Audio 자동 내레이션 | Node.js 22 이상, Fish Audio API 키와 클론 보이스 ID |
+| 로컬 VoxCPM2 자동 내레이션 | Node.js 22 이상, FFmpeg, 이 PC에서 실행 중인 [VoxCPM2](https://github.com/OpenBMB/VoxCPM) 웹 앱, 참조 음성과 대본 |
 | 전사 기반 편집 계획 | Node.js, 시각이 있는 전사문(단어 또는 구간 단위) |
 | 로컬 전사 | Whisper 지원 FFmpeg 8.0 이상과 [whisper.cpp 모델](https://huggingface.co/ggerganov/whisper.cpp), 또는 다른 로컬 전사 도구 |
 | 전사 기반 영상 편집 | Node.js, [FFmpeg와 FFprobe](https://ffmpeg.org/download.html), 원본 영상과 전사문 |
@@ -190,7 +191,7 @@ $chojema-visual 광합성 대본으로 무음 모션 초안을 만들어 줘.
 나중에 녹음을 붙일 수 있도록 대사별 시간표와 HTML을 저장해 줘.
 ```
 
-[내레이션 영상 지침](references/narrated-video.md)에서 Fish Audio 설정과 대본·HTML 견본을 확인할 수 있습니다.
+[내레이션 영상 지침](references/narrated-video.md)에서 Fish Audio와 로컬 VoxCPM2 설정, 대본·HTML 견본을 확인할 수 있습니다.
 
 **촬영본 무음 제거**
 
@@ -263,6 +264,7 @@ $chojema-visual proposal.pptx의 3쪽 설명을 편집 가능한 흐름도로 �
 | [beatgrid.mjs](scripts/beatgrid.mjs) | 일정한 박자 간격으로 장면의 시간과 프레임 범위를 계산 |
 | [narration-timeline.mjs](scripts/narration-timeline.mjs) | 대사별 자막과 강조 시점에 공통으로 쓰는 프레임 시간표 생성 |
 | [fish-narration.mjs](scripts/fish-narration.mjs) | 무음 초안 생성, 승인 후 대사별 음성 생성과 캐시, 실제 음성 기준 시간표 갱신 |
+| [voxcpm.mjs](scripts/voxcpm.mjs) | `fish-narration.mjs`가 로컬 VoxCPM2 앱으로 음성을 생성할 때 쓰는 모듈 |
 
 박자표 계산 예시입니다. 이 도구는 음악 파일의 박자를 분석하지 않으므로 BPM이나 박자 간격은 별도로 확인합니다.
 

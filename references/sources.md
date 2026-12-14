@@ -14,13 +14,14 @@
 | 박자표 계산 | Node.js |
 | 내레이션 시간표 | Node.js. 녹음 길이 측정에는 FFprobe, MP4에 음성을 붙일 때는 FFmpeg 사용 가능 |
 | Fish Audio 자동 내레이션 | Node.js 22 이상, 사용자 API 키와 음성 ID. MP3 출력은 FFmpeg |
+| 로컬 VoxCPM2 자동 내레이션 | Node.js 22 이상, FFmpeg, 이 PC에서 실행 중인 VoxCPM2 웹 앱, 참조 음성과 대본 |
 | HTML 발표 자료 | 브라우저 |
 | PowerPoint 시각 요소와 네이티브 효과 | 지원 기능을 확인한 편집 연결 도구 또는 Windows Microsoft PowerPoint(COM). PowerShell이나 사용 가능한 Python COM 연결을 이용한다. |
 | PowerPoint 기본 도형과 파일 생성 | Python과 python-pptx 등 지원되는 파일 생성 도구. 실제 스마트아트와 효과 지원은 별도로 확인한다. |
 
 PowerPoint의 도구 선택, 편집 가능성과 검증 기준은 [PowerPoint 시각 요소](powerpoint.md)를 따른다. 자체 자동화를 사용할 수 있으면 실제 스마트아트와 네이티브 효과는 그 경로를 우선한다. 파일 생성만 가능한 환경에서는 지원 범위를 넘는 편집과 재생을 보장하지 않는다.
 
-`scripts/cut-silences.mjs`와 `scripts/apply-cuts.mjs`는 `media-edit.mjs`의 입력 검증, 시간표 계산, 파일 보호와 FFmpeg 출력을 공유한다. `whisper-transcript.mjs`는 Whisper 출력을 편집 도구의 전사문 형식으로 바꾼다. `beatgrid.mjs`는 일정한 박자 간격을 프레임 표로 계산한다. `narration-timeline.mjs`는 [대사·구절 시각을 프레임으로 변환](narrated-video.md)한다. `fish-narration.mjs`는 [승인된 Fish Audio 음성 생성](narrated-video.md#fish-audio로-자동-내레이션)과 시간표 갱신을 처리한다. 실행 옵션은 각 도구의 `--help`로 확인한다.
+`scripts/cut-silences.mjs`와 `scripts/apply-cuts.mjs`는 `media-edit.mjs`의 입력 검증, 시간표 계산, 파일 보호와 FFmpeg 출력을 공유한다. `whisper-transcript.mjs`는 Whisper 출력을 편집 도구의 전사문 형식으로 바꾼다. `beatgrid.mjs`는 일정한 박자 간격을 프레임 표로 계산한다. `narration-timeline.mjs`는 [대사·구절 시각을 프레임으로 변환](narrated-video.md)한다. `fish-narration.mjs`는 [승인된 Fish Audio 음성 생성](narrated-video.md#fish-audio로-자동-내레이션)과 시간표 갱신을 처리한다. `voxcpm.mjs`는 이 도구가 [로컬 VoxCPM2 앱](narrated-video.md#로컬-voxcpm2로-자동-내레이션)을 호출할 때 쓰는 모듈이다. 실행 옵션은 각 도구의 `--help`로 확인한다.
 
 무음 제거는 `--gap`(기본 0.55초) 이상의 단어 간격만 0.2초까지 줄이고 양쪽에 같은 여유를 남긴다. 사용자가 지정한 `--gap`이 0.2초보다 짧으면 그 값을 남긴다. 앞뒤 패딩은 별도 옵션을 따른다. 강조를 위한 침묵과 발화 문맥은 실제로 들어 보고 검토한다.
 
