@@ -1,10 +1,10 @@
 ---
 name: chojema-visual
-description: Create or edit visual content using only the modules the request needs - Blender models, materials, lighting, renders and 3D animation; lightweight three.js/WebGL 3D in HTML scenes and decks; 2D motion graphics and HTML/SVG/Canvas scenes rendered to MP4; narrated explainers with speech-timed captions and visuals, including approved Fish Audio or local VoxCPM2 narration with a cloned voice; product demos, ads and music-synced showreels; footage editing, transcription, silence removal, subtitles and audio; animated HTML decks; and editable PowerPoint (.pptx) visual elements, diagrams, SmartArt, shapes, graphics, data charts, animations and slide transitions. Use for a single element or slide fix through multi-scene productions in English or Korean (블렌더, 웹 3D, 모션 그래픽, 대본·녹음 기반 설명 영상, 내레이션, 클론 보이스, 영상 편집, 발표 자료, 파워포인트, 스마트아트, 다이어그램, 도형, 차트, 애니메이션, 전환 효과).
+description: Create or edit visual content using only the modules the request needs - Blender models, materials, lighting, renders and 3D animation; AI video motion guides and 3D camera previs; lightweight three.js/WebGL 3D in HTML scenes and decks; 2D motion graphics and HTML/SVG/Canvas scenes rendered to MP4; narrated explainers with speech-timed captions and visuals, including approved Fish Audio or local VoxCPM2 narration with a cloned voice; product demos, ads and music-synced showreels; footage editing, transcription, silence removal, subtitles and audio; animated HTML decks; and editable PowerPoint (.pptx) visual elements, diagrams, SmartArt, shapes, graphics, data charts, animations and slide transitions. Use for a single element or slide fix through multi-scene productions in English or Korean (블렌더, 웹 3D, AI 영상 연출 가이드, 모션 그래픽, 대본·녹음 기반 설명 영상, 내레이션, 클론 보이스, 영상 편집, 발표 자료, 파워포인트, 스마트아트, 다이어그램, 도형, 차트, 애니메이션, 전환 효과).
 license: MIT (see LICENSE; bundled Pretendard, Gowun Batang and Gowun Dodum fonts are OFL-1.1)
 metadata:
   author: Chojema
-  version: "1.7.0"
+  version: "1.8.0"
 ---
 
 # Chojema Visual
@@ -21,6 +21,7 @@ metadata:
 | --- | --- | --- |
 | Blender 모델, 재질, 조명, 정지 이미지, 3D 애니메이션 | [3D 제작](references/blender.md) | 영상 합성은 편집, 소리가 필요하면 오디오, 웹 장면으로 넘길 때 three.js |
 | HTML 장면이나 발표 자료 안의 가벼운 실시간 3D(three.js, WebGL) | [three.js 3D](references/threejs.md) | MP4 출력은 렌더링, 실사 품질이나 복잡한 장면은 3D 제작 |
+| AI 영상용 참조 영상, 카메라 동선과 컷 사전 설계, 프리비주얼라이제이션 | [영상 연출 가이드](references/motion-guide.md) | 대사 길이를 따를 때 내레이션 영상, 선택한 엔진의 제작 지침 |
 | 글자나 도형의 움직임, 2D 장면 | [2D 모션](references/motion.md) | MP4 출력은 렌더링 |
 | 대본·녹음으로 설명 영상이나 강의 오프닝 제작, Fish Audio나 로컬 VoxCPM2 클론 보이스 내레이션 | [내레이션 영상](references/narrated-video.md) | Fish Audio 자동 생성은 [승인 후 녹음](references/narrated-video.md#fish-audio로-자동-내레이션), 로컬 생성은 [VoxCPM2](references/narrated-video.md#로컬-voxcpm2로-자동-내레이션), 믹스는 오디오 |
 | 제품 광고, 앱 시연 | [제품 영상](references/product-film.md) | 사용하는 엔진의 제작 지침 |

@@ -13,6 +13,7 @@ The skill's description is written so agents recognize requests in English or Ko
 | Area | Examples | Output |
 | --- | --- | --- |
 | Blender 3D | Modeling, materials, lighting, cameras, still renders, animation | `.blend`, images, frame sequences, video |
+| [Motion Guide](references/motion-guide.md) | Block camera moves and cuts for AI video, optionally timed to narration | Shot list, prompt, silent MP4 or editable scene |
 | three.js 3D | Spinning logos, product turntables, 3D charts, particles and Blender models (`.glb`) inside HTML scenes and decks | HTML, MP4 |
 | 2D motion graphics | Moving type and shapes, shape morphs, scene transitions | HTML, video |
 | Narrated explainers | Course openings, charts timed to speech, and cloned narration after approval with Fish Audio or local VoxCPM2 | HTML, MP4, cue timeline |
@@ -144,6 +145,7 @@ Prepare only the tools your task needs. The skill provides production instructio
 | Local transcription | FFmpeg 8.0 or later with Whisper support and a [whisper.cpp model](https://huggingface.co/ggerganov/whisper.cpp), or another local transcription tool |
 | Transcript-based video edits | Node.js, [FFmpeg and FFprobe](https://ffmpeg.org/download.html), the source video and transcript |
 | Local HTML to MP4 | Node.js 22 or later, [Playwright and Chromium](https://playwright.dev/docs/browsers), FFmpeg with `libx264` |
+| Motion Guide | Node.js. Choose Blender or three.js, or use the bundled C++ engine on Windows x64 with MSVC, Windows SDK, Direct3D 11 hardware, Python 3.9+, FFmpeg (libx264) and FFprobe. |
 | three.js 3D scenes | [three.js](https://threejs.org/) files kept inside the project. MP4 output uses the HTML setup above; browser preview needs a local server |
 | Existing HyperFrames or GSAP projects | The runtime configured in that project |
 
@@ -258,6 +260,7 @@ Run commands from the folder containing this README. Keep your actual project fi
 
 | Tool | Role |
 | --- | --- |
+| [motion-guide.mjs](scripts/motion-guide.mjs) | Turn a [shot plan](assets/motion-guide.json) into Blender input, a three.js preview or a Windows C++ project |
 | [render-html.mjs](scripts/render-html.mjs) | Renders local HTML that follows the frame contract to MP4 |
 | [cut-silences.mjs](scripts/cut-silences.mjs) | Shortens long silences using transcript word timings |
 | [apply-cuts.mjs](scripts/apply-cuts.mjs) | Applies reviewed cut ranges and retimes the transcript |
@@ -322,6 +325,7 @@ When you include a bundled font in your outputs, keep that font's OFL notice fil
 
 The documents, scripts and samples are provided under the [MIT License](LICENSE).
 The Fish Audio narration code includes the original [script-to-motion MIT notice](licenses/script-to-motion-MIT.txt).
+The optional Windows renderer includes [cpp-motion-guide](https://github.com/cth9191/cpp-motion-guide) by Chase AI with its [MIT notice](assets/cpp-motion-guide/LICENSE).
 
 The bundled fonts are not covered by the MIT License; each follows its own SIL Open Font License 1.1.
 

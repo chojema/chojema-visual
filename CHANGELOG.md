@@ -1,5 +1,10 @@
 # 변경 기록
 
+## 1.8.0 (2026-12-14)
+
+- AI 영상 연출 가이드에 공통 숏 설계, 내레이션 시간표 연결, 생성용 프롬프트 출력과 C++(Windows), three.js, Blender 미리보기를 추가했다.
+- Windows 선택 렌더러로 `cpp-motion-guide` 커밋 `403e030`의 엔진과 MIT 고지를 포함했다.
+
 ## 1.7.0 (2026-12-14)
 
 - `script.json`에서 `"engine": "voxcpm"`을 선택하면 승인 후 로컬 VoxCPM2 웹 앱으로 내레이션을 생성한다. 기본 엔진은 Fish Audio다.

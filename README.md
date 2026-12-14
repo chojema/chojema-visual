@@ -11,6 +11,7 @@
 | 분야 | 작업 예시 | 결과물 |
 | --- | --- | --- |
 | Blender 3D | 모델링, 재질, 조명, 카메라, 정지 렌더, 애니메이션 | `.blend`, 이미지, 프레임 시퀀스, 영상 |
+| [Motion Guide](references/motion-guide.md) | AI 영상용 카메라 이동과 컷 설계, 대사별 길이 반영 | 숏 목록, 프롬프트, 무음 MP4 또는 편집 가능한 장면 |
 | three.js 3D | HTML 장면과 발표 자료 안의 회전 로고, 제품 턴테이블, 3D 차트, 파티클, Blender 모델(`.glb`) 표시 | HTML, MP4 |
 | 2D 모션 그래픽 | 글자와 도형의 움직임, 형태 변환, 장면 전환 | HTML, 영상 |
 | 내레이션 영상 | 강의 오프닝, 발화에 맞춘 그래프, 승인 후 Fish Audio나 로컬 VoxCPM2 클론 보이스 자동 생성 | HTML, MP4, 대사별 시간표 |
@@ -142,6 +143,7 @@ Antigravity와 OpenCode를 포함해 여러 에이전트에 공통 배포하려�
 | 로컬 전사 | Whisper 지원 FFmpeg 8.0 이상과 [whisper.cpp 모델](https://huggingface.co/ggerganov/whisper.cpp), 또는 다른 로컬 전사 도구 |
 | 전사 기반 영상 편집 | Node.js, [FFmpeg와 FFprobe](https://ffmpeg.org/download.html), 원본 영상과 전사문 |
 | 로컬 HTML의 MP4 출력 | Node.js 22 이상, [Playwright와 Chromium](https://playwright.dev/docs/browsers), `libx264`를 지원하는 FFmpeg |
+| Motion Guide | Node.js. Blender 또는 three.js를 선택한다. 포함된 C++ 엔진은 Windows x64, MSVC, Windows SDK, Direct3D 11 하드웨어, Python 3.9 이상, FFmpeg(libx264)와 FFprobe가 필요하다. |
 | three.js 3D 장면 | 프로젝트 안에 둔 [three.js](https://threejs.org/) 파일. MP4 출력은 위 HTML 출력 환경, 브라우저 미리보기는 로컬 서버 |
 | 기존 HyperFrames, GSAP 프로젝트 | 해당 프로젝트에 설정된 실행 환경 |
 
@@ -256,6 +258,7 @@ $chojema-visual proposal.pptx의 3쪽 설명을 편집 가능한 흐름도로 �
 
 | 도구 | 역할 |
 | --- | --- |
+| [motion-guide.mjs](scripts/motion-guide.mjs) | [숏 설계](assets/motion-guide.json)에서 Blender 입력, three.js 미리보기 또는 Windows C++ 프로젝트 생성 |
 | [render-html.mjs](scripts/render-html.mjs) | 프레임 출력 계약을 따르는 로컬 HTML을 MP4로 렌더링 |
 | [cut-silences.mjs](scripts/cut-silences.mjs) | 단어별 전사 시각을 바탕으로 긴 무음 구간을 줄임 |
 | [apply-cuts.mjs](scripts/apply-cuts.mjs) | 검토한 삭제 구간을 적용하고 전사문의 시각을 재배치 |
@@ -320,6 +323,7 @@ node --test tests/helpers.test.mjs
 
 문서, 스크립트와 견본은 [MIT 라이선스](LICENSE)로 제공합니다.
 Fish Audio 내레이션 코드에 사용한 원본의 [script-to-motion MIT 고지](licenses/script-to-motion-MIT.txt)를 포함합니다.
+Windows 선택 렌더러에 Chase AI의 [cpp-motion-guide](https://github.com/cth9191/cpp-motion-guide)와 [MIT 고지](assets/cpp-motion-guide/LICENSE)를 포함합니다.
 
 포함된 글꼴은 MIT 라이선스의 적용 대상이 아니며, 각 글꼴의 SIL Open Font License 1.1을 따릅니다.
 

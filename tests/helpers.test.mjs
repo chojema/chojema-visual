@@ -18,6 +18,35 @@ function workspace(t) {
 }
 const json = (path, data) => writeFileSync(path, JSON.stringify(data));
 const readJSON = (path) => JSON.parse(readFileSync(path, 'utf8'));
+test('motion guide shares cue timing, keeps text out of C++ and protects output', t => {
+  const dir = workspace(t);
+  const input = join(dir, 'plan.json'), out = join(dir, 'take');
+  const plan = readJSON(join(root, 'assets/motion-guide.json'));
+  plan.subject = '</script> sample';
+  json(input, plan);
+  const args = [input, out, '--cpp', '--narration', join(root, 'assets/narration-demo.json')];
+  const result = run('motion-guide.mjs', args);
+  assert.equal(result.status, 0, result.stderr);
+  const cuts = readJSON(join(out, 'shots.json'));
+  assert.deepEqual(cuts.shots.map(s => [s.first, s.frames]), [[0,41],[41,53]]);
+  assert.equal(cuts.totalFrames, 94);
+  const film = readFileSync(join(out, 'films/preview/film.cpp'), 'utf8');
+  assert.match(film, /"Shot-2",53,stage/);
+  assert.ok(!film.includes(plan.subject));
+  assert.match(readFileSync(join(out, 'prompt.txt'), 'utf8'), /1\.708/);
+  assert.notEqual(run('motion-guide.mjs', args).status, 0);
+  assert.match(run('motion-guide.mjs', ['--help']).stdout, /^Usage: node motion-guide\.mjs/);
+  const web = join(dir, 'web');
+  assert.match(run('motion-guide.mjs', [input, web, '--three', join(dir, 'missing/build')]).stderr, /Missing three\.js file/);
+  assert.ok(!existsSync(web));
+  plan.shots.pop();
+  json(input, plan);
+  assert.match(run('motion-guide.mjs', args).stderr, /one shot per narration cue/);
+  plan.shots[0].camera = plan.shots[0].target;
+  json(input, plan);
+  assert.match(run('motion-guide.mjs', [input, out]).stderr, /Degenerate camera/);
+});
+
 const transcript = { audio_duration_secs: 8, words: [
   { text: '안녕하세요.', start: 1, end: 2 },
   { text: '시작합니다.', start: 4, end: 5 },

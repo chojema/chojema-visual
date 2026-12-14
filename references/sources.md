@@ -9,6 +9,7 @@
 | Blender 모델과 장면 | 사용 가능한 Blender 연결 도구 또는 Blender 실행 파일 |
 | 로컬 HTML을 MP4로 출력 | Node.js, Playwright와 Chromium, FFmpeg |
 | three.js 3D 장면 | 프로젝트 안에 둔 three.js 파일. MP4 출력은 위 HTML 출력 환경, 미리보기는 로컬 서버 |
+| AI 영상 연출 가이드 | Node.js와 Blender 또는 three.js. C++ 엔진은 Windows x64, MSVC, Windows SDK, Direct3D 11 GPU, Python 3.9 이상, FFmpeg(libx264)와 FFprobe |
 | 전사 기반 편집 | Node.js, 실제 편집 시 FFmpeg와 FFprobe |
 | 로컬 전사 | Whisper 지원 FFmpeg(8.0 이상)와 whisper.cpp 모델 파일, 또는 다른 로컬 전사 도구 |
 | 박자표 계산 | Node.js |
@@ -21,7 +22,7 @@
 
 PowerPoint의 도구 선택, 편집 가능성과 검증 기준은 [PowerPoint 시각 요소](powerpoint.md)를 따른다. 자체 자동화를 사용할 수 있으면 실제 스마트아트와 네이티브 효과는 그 경로를 우선한다. 파일 생성만 가능한 환경에서는 지원 범위를 넘는 편집과 재생을 보장하지 않는다.
 
-`scripts/cut-silences.mjs`와 `scripts/apply-cuts.mjs`는 `media-edit.mjs`의 입력 검증, 시간표 계산, 파일 보호와 FFmpeg 출력을 공유한다. `whisper-transcript.mjs`는 Whisper 출력을 편집 도구의 전사문 형식으로 바꾼다. `beatgrid.mjs`는 일정한 박자 간격을 프레임 표로 계산한다. `narration-timeline.mjs`는 [대사·구절 시각을 프레임으로 변환](narrated-video.md)한다. `fish-narration.mjs`는 [승인된 Fish Audio 음성 생성](narrated-video.md#fish-audio로-자동-내레이션)과 시간표 갱신을 처리한다. `voxcpm.mjs`는 이 도구가 [로컬 VoxCPM2 앱](narrated-video.md#로컬-voxcpm2로-자동-내레이션)을 호출할 때 쓰는 모듈이다. 실행 옵션은 각 도구의 `--help`로 확인한다.
+`scripts/cut-silences.mjs`와 `scripts/apply-cuts.mjs`는 `media-edit.mjs`의 입력 검증, 시간표 계산, 파일 보호와 FFmpeg 출력을 공유한다. `whisper-transcript.mjs`는 Whisper 출력을 편집 도구의 전사문 형식으로 바꾼다. `beatgrid.mjs`는 일정한 박자 간격을 프레임 표로 계산한다. `narration-timeline.mjs`는 [대사·구절 시각을 프레임으로 변환](narrated-video.md)한다. `fish-narration.mjs`는 [승인된 Fish Audio 음성 생성](narrated-video.md#fish-audio로-자동-내레이션)과 시간표 갱신을 처리한다. `voxcpm.mjs`는 이 도구가 [로컬 VoxCPM2 앱](narrated-video.md#로컬-voxcpm2로-자동-내레이션)을 호출할 때 쓰는 모듈이다. `motion-guide.mjs`는 [숏 설계](motion-guide.md)에서 프롬프트와 Blender 입력, three.js 미리보기, Windows C++ 프로젝트를 만든다. 실행 옵션은 각 도구의 `--help`로 확인한다.
 
 무음 제거는 `--gap`(기본 0.55초) 이상의 단어 간격만 0.2초까지 줄이고 양쪽에 같은 여유를 남긴다. 사용자가 지정한 `--gap`이 0.2초보다 짧으면 그 값을 남긴다. 앞뒤 패딩은 별도 옵션을 따른다. 강조를 위한 침묵과 발화 문맥은 실제로 들어 보고 검토한다.
 
@@ -63,4 +64,4 @@ Gowun 글꼴은 굵기가 적으므로 지원하지 않는 굵기를 지정하�
 node --test tests/helpers.test.mjs
 ```
 
-이 검사는 편집, 전사 변환, 박자표, 내레이션 시간표, HTML 렌더러, Blender 견본을 확인한다. HyperFrames 프로젝트, PowerPoint 출력, 실제 작업의 제작 품질이나 시간과 토큰 비용까지 검증하는 것은 아니다.
+이 검사는 편집, 전사 변환, 박자표, 내레이션 시간표, 영상 연출 가이드 생성기, HTML 렌더러, Blender 견본을 확인한다. HyperFrames 프로젝트, PowerPoint 출력, 실제 작업의 제작 품질이나 시간과 토큰 비용까지 검증하는 것은 아니다.

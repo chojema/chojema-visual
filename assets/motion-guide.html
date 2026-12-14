@@ -1,0 +1,43 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Motion Guide</title>
+<style>body{margin:0;background:#111;display:grid;place-items:center;height:100vh}canvas{width:min(100vw,177.77778vh);height:auto}</style>
+<script type="module">
+import * as T from './three.module.js';
+const plan = /*PLAN*/;
+const scene = new T.Scene(), camera = new T.PerspectiveCamera(45,16/9,0.035,10000);
+const renderer = new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+renderer.setSize(Math.round(Math.min(innerWidth,innerHeight*16/9)),Math.round(Math.min(innerHeight,innerWidth*9/16)),false);
+document.body.append(renderer.domElement);
+scene.background = new T.Color(0xdfeaf3);
+scene.add(new T.HemisphereLight(0xffffff,0xaabacc,1.6));
+const sun = new T.DirectionalLight(0xffffff,2);
+sun.position.set(4,6,2);
+scene.add(sun);
+function box(size,color) {
+  const mesh = new T.Mesh(new T.BoxGeometry(...size),new T.MeshStandardMaterial({color}));
+  scene.add(mesh);
+  return mesh;
+}
+for (const [pos,size] of plan.set) box(size,0x8194a3).position.set(...pos);
+const lead = box(plan.size,0xe75a27);
+window.renderFrame = (frame,fps) => {
+  if (fps !== plan.fps || frame < 0 || frame >= plan.totalFrames) throw Error('Check guide fps and frame range.');
+  const s = plan.shots.find(c => frame < c.first+c.frames);
+  const u = (frame-s.first)/Math.max(1,s.frames-1);
+  const at = ([a,b]) => new T.Vector3(...a).lerp(new T.Vector3(...b),u);
+  camera.filmGauge = 36;
+  camera.setFocalLength(s.lens);
+  camera.position.copy(at(s.camera));
+  camera.lookAt(at(s.target));
+  lead.position.copy(at(s.lead));
+  renderer.render(scene,camera);
+};
+if (!window.__CHOJEMA_RENDER__) {
+  const start = performance.now();
+  requestAnimationFrame(function play(now) {
+    window.renderFrame(Math.floor(Math.max(0,now-start)*plan.fps/1000)%plan.totalFrames,plan.fps);
+    requestAnimationFrame(play);
+  });
+}
+</script>
