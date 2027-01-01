@@ -76,8 +76,11 @@ await RAPIER.init();
 const FPS = 30, FRAMES = 150, SUBSTEPS = 8;
 const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
 world.timestep = 1 / (FPS * SUBSTEPS);
+world.integrationParameters.numSolverIterations = 64; // 기본값 4는 용수철과 진자의 흔들림을 눈에 띄게 줄인다
 const events = new RAPIER.EventQueue(true);
-const bodies = {}, names = new Map();
+const bodies = {}, names = new Map(), still = { x: 0, y: 0, z: 0 };
+const spinners = [], length = v => Math.hypot(v.x, v.y, v.z);
+let maxSpin = 0;
 
 function add(name, desc, shape, { restitution = 0.2, friction = 0.6, report = false } = {}) {
   const body = world.createRigidBody(desc);
@@ -85,20 +88,25 @@ function add(name, desc, shape, { restitution = 0.2, friction = 0.6, report = fa
   if (report) shape.setActiveEvents(RAPIER.ActiveEvents.COLLISION_EVENTS);
   names.set(world.createCollider(shape, body).handle, name);
   if (body.isDynamic()) bodies[name] = body;
+  if (shape.shape.type !== RAPIER.ShapeType.Ball) spinners.push(body);
   return body;
 }
 
 const { RigidBodyDesc: Body, ColliderDesc: Shape } = RAPIER;
 add('floor', Body.fixed().setTranslation(0, -0.5, 0), Shape.cuboid(10, 0.5, 10));
-add('ball', Body.dynamic().setTranslation(-1.5, 3, 0).setCcdEnabled(true), Shape.ball(0.4), { restitution: 0.8, report: true });
+add('ball', Body.dynamic().setTranslation(-1.5, 3, 0), Shape.ball(0.4), { restitution: 0.8, report: true });
 add('box', Body.dynamic().setTranslation(1, 0.3, 0), Shape.cuboid(0.3, 0.3, 0.3));
 const pivot = add('pivot', Body.fixed().setTranslation(2.6, 2.5, 0), Shape.ball(0.05));
 const bob = add('bob', Body.dynamic().setTranslation(4.6, 2.5, 0), Shape.ball(0.3), { report: true });
 world.createImpulseJoint(RAPIER.JointData.spherical({ x: 0, y: 0, z: 0 }, { x: -2, y: 0, z: 0 }), pivot, bob, true);
+const hook = add('hook', Body.fixed().setTranslation(-3.5, 4, 0), Shape.ball(0.05));
+const weight = add('weight', Body.dynamic().setTranslation(-3.5, 3, 0), Shape.ball(0.2).setMass(1));
+// 자연 길이(m), 강성(N/m), 감쇠(N·s/m), 두 물체의 연결점
+world.createImpulseJoint(RAPIER.JointData.spring(1, 40, 0, still, still), hook, weight, true);
 
 const round = value => +value.toFixed(5);
 const tracks = Object.fromEntries(Object.keys(bodies).map(name => [name, []]));
-const contacts = [], still = { x: 0, y: 0, z: 0 };
+const contacts = [];
 function record() {
   for (const [name, body] of Object.entries(bodies)) {
     const p = body.translation(), q = body.rotation();
@@ -109,6 +117,9 @@ function record() {
 record();
 for (let step = 1; step <= (FRAMES - 1) * SUBSTEPS; step++) {
   const before = Object.fromEntries(Object.entries(bodies).map(([name, body]) => [name, body.linvel()]));
+  // 한 스텝에 움직일 거리만큼 앞을 살펴 빠른 물체가 얇은 물체를 뚫지 않게 한다
+  for (const name in bodies) bodies[name].setSoftCcdPrediction(length(before[name]) * world.timestep * 2);
+  for (const body of spinners) maxSpin = Math.max(maxSpin, length(body.angvel()));
   world.step(events);
   events.drainCollisionEvents((h1, h2, started) => {
     if (!started) return;
@@ -120,6 +131,8 @@ for (let step = 1; step <= (FRAMES - 1) * SUBSTEPS; step++) {
 }
 writeFileSync('physics.js', `export default ${JSON.stringify({ fps: FPS, tracks, contacts })};\n`);
 console.table(contacts);
+const needed = Math.ceil(maxSpin / (FPS * 0.08));
+if (needed > SUBSTEPS) console.warn(`회전이 빠릅니다. 도는 물체가 다른 물체를 지나치지 않도록 SUBSTEPS를 ${needed} 이상으로 올리세요.`);
 ```
 
 장면에서는 시간으로 저장된 자세를 고른다. 메시 이름과 원점을 물리 물체와 맞춘다.
@@ -136,13 +149,56 @@ function applyPose(mesh, name, t) {
 ```
 
 - 계산 fps와 길이를 최종 영상에 맞춘다. 값을 고치면 다시 계산한 뒤 렌더한다.
-- 충돌 형상은 상자, 공, 볼록 껍질(`convexHull`)처럼 단순하게 둔다. `cuboid`에는 전체 크기의 절반을 넣는다. 작고 빠른 물체가 바닥이나 벽을 뚫으면 `setCcdEnabled(true)`를 켜고 `SUBSTEPS`를 늘린다.
+- 충돌 형상은 상자, 공, 볼록 껍질(`convexHull`)처럼 단순하게 둔다. `cuboid`에는 전체 크기의 절반을 넣는다.
+- 빠르게 움직이는 물체의 관통은 기본 코드가 막는다. 시험에서는 초속 20~1000 m로 던진 공이 마주 오는 2 mm 판도 뚫지 못했다. `setCcdEnabled(true)`는 대신 쓰지 않는다. 부딪히는 두 물체에 모두 켜면 막지 못하고, 한쪽에만 켜도 상대가 움직이면 일부가 뚫었다.
+- 빠르게 도는 막대나 날개는 위 방법으로 막히지 않는다. 계산 끝에 경고가 나오면 표시된 값까지 `SUBSTEPS`를 올린다.
 - 반발 계수는 기본으로 맞닿은 두 물체의 평균을 쓴다. 공만 높이면 기대보다 덜 튀므로 바닥 값도 함께 정한다.
-- 관절은 `JointData`의 `spherical`(진자, 사슬), `revolute`(경첩, 바퀴), `spring`(용수철)을 쓴다.
+- 관절은 `JointData`의 `spherical`(진자, 사슬), `revolute`(경첩, 바퀴), `spring`(용수철)을 쓴다. `revolute`에는 두 연결점 다음에 회전축을 넣는다.
+- `numSolverIterations`가 작으면 흔들림이 저절로 줄어든다. 감쇠 없는 용수철(1 kg, 40 N/m)을 6초 계산했을 때 기본값 4는 진폭의 89%, 64는 99.3%, 256은 99.8%를 유지했다. 이론값과의 최대 차이는 각각 29 mm, 1.9 mm, 0.8 mm였다. 물체가 수백 개라 계산이 너무 느릴 때만 값을 낮춘다.
+- 용수철 하나가 흔들리는 장면은 물리 엔진 없이 시간 함수로 그리면 누적 오차가 없다. 평형 위치에서 `A`만큼 당겼다 놓은 추의 변위는 감쇠가 없을 때 `A * Math.cos(Math.sqrt(k / m) * t)`다.
 - 같은 모양이 수십 개를 넘으면 메시를 따로 만들지 않고 `InstancedMesh`에 프레임별 자세를 넣는다.
 - 떠 있거나 파고드는 물체는 충돌 형상과 같은 크기의 와이어프레임을 미리보기에만 겹쳐 찾는다.
 
 `contacts`는 `report`를 켠 물체의 충돌 시각(초), 충돌이 처음 반영된 프레임, 부딪히기 직전의 상대 속도(m/s)다. 효과음은 `time`을 밀리초로 바꿔 [오디오](audio.md)의 `adelay`에 넣고, 자막과 화면 효과는 `frame`에 맞춘다. 구르거나 잘게 튀는 접촉까지 소리를 내지 않도록 `speed`가 작은 항목은 버리고, 음량은 `speed`에 따라 조절한다.
+
+### 용수철 그리기
+
+물리 엔진은 물체의 위치만 계산하므로 코일은 따로 그린다. 메시를 `scale`로 늘이면 철사 굵기까지 찌그러진다. 아래처럼 두 끝점의 거리로 나선을 다시 만들면 굵기와 감은 수가 유지된다.
+
+```js
+class CoilCurve extends THREE.Curve {
+  constructor(length, { radius, turns, lead }) {
+    super();
+    Object.assign(this, { length, radius, turns, lead, arcLengthDivisions: turns * 48 });
+  }
+  getPoint(u, target = new THREE.Vector3()) {
+    const end = 0.06, v = THREE.MathUtils.clamp((u - end) / (1 - 2 * end), 0, 1);
+    const y = u < end ? this.lead * u / end
+      : u > 1 - end ? this.length - this.lead * (1 - u) / end
+      : this.lead + (this.length - 2 * this.lead) * v;
+    const r = this.radius * THREE.MathUtils.smoothstep(Math.min(v, 1 - v) * this.turns, 0, 0.75);
+    const angle = v * this.turns * Math.PI * 2;
+    return target.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
+  }
+}
+
+const UP = new THREE.Vector3(0, 1, 0);
+function makeSpring(material, { radius = 0.16, wire = 0.022, turns = 9, lead = 0.2, axis = new THREE.Vector3(0, -1, 0) } = {}) {
+  const mesh = new THREE.Mesh(new THREE.BufferGeometry(), material);
+  const base = new THREE.Quaternion().setFromUnitVectors(UP, axis), dir = new THREE.Vector3();
+  mesh.userData.stretch = (from, to) => {
+    dir.subVectors(to, from);
+    const length = Math.max(dir.length(), 2 * lead + turns * 2 * wire);
+    mesh.geometry.dispose();
+    mesh.geometry = new THREE.TubeGeometry(new CoilCurve(length, { radius, turns, lead }), turns * 32, wire, 8);
+    mesh.position.copy(from);
+    mesh.quaternion.setFromUnitVectors(axis, dir.normalize()).multiply(base);
+  };
+  return mesh;
+}
+```
+
+`scene.add(makeSpring(material))`로 한 번 만들고, 그리기 함수에서 `applyPose`로 추를 옮긴 다음 `spring.userData.stretch(고정점, 추.position)`을 부른다. `axis`에는 평소 놓이는 방향을 넣는다. 반대 방향을 넣으면 조금만 흔들려도 코일이 축을 중심으로 돈다. `lead`는 양 끝의 곧은 철사 길이이며, 추의 반지름보다 길게 두어야 코일이 추에 파묻히지 않는다. 코일은 감은 부분이 서로 닿는 길이(`2 * lead + turns * 2 * wire`)보다 짧아지지 않는다. 계산한 최소 길이가 이보다 길도록 감은 수와 굵기를 정한다.
 
 ## Blender 모델 가져오기
 

@@ -4,7 +4,7 @@ description: Create or edit visual content using only the modules the request ne
 license: MIT (see LICENSE; bundled Pretendard, Gowun Batang and Gowun Dodum fonts are OFL-1.1)
 metadata:
   author: Chojema
-  version: "1.10.0"
+  version: "1.10.1"
 ---
 
 # Chojema Visual
