@@ -14,7 +14,7 @@ The skill's description is written so agents recognize requests in English or Ko
 | --- | --- | --- |
 | Blender 3D | Modeling, materials, lighting, cameras, still renders, animation | `.blend`, images, frame sequences, video |
 | [Motion Guide](references/motion-guide.md) | Block camera moves and cuts for AI video, optionally timed to narration | Shot list, prompt, silent MP4 or editable scene |
-| three.js 3D | Spinning logos, product turntables, 3D charts, particles and Blender models (`.glb`) inside HTML scenes and decks | HTML, MP4 |
+| three.js 3D | Spinning logos, product turntables, 3D charts, particles, baked physics and Blender models (`.glb`) inside HTML scenes and decks | HTML, MP4 |
 | 2D motion graphics | Moving type and shapes, shape morphs, scene transitions | HTML, video |
 | Narrated explainers | Course openings, charts timed to speech, and cloned narration after approval with Fish Audio or local VoxCPM2 | HTML, MP4, cue timeline |
 | Product videos | Demos built from real app screens, feature explainers, product ads | HTML, MP4 |
@@ -322,6 +322,8 @@ The PowerPoint module in version 1.4.0 was additionally checked on November 9, 2
 Morph, all effects and SmartArt layouts, object-click triggers, SVG path editing, matching styles in existing complex decks, accessibility UI checks, other operating systems, and actual skill reloading in other agents remain unverified. The module provides production instructions and uses the tools available for each task. Of the 17 basic package tests, 15 passed; real HTML rendering and Blender tests were skipped because their environment variables were not set. These results are separate from the full rendering checks recorded above for version 1.3.1.
 
 The three.js module in version 1.5.0 was checked on 2026-11-13 on Windows with Playwright 1.51.1 and its headless Chromium shell, three.js r170 and FFmpeg 8.0. A scene that loads local ES modules and a `.glb` was rendered with `render-html.mjs` to a 60-frame MP4; the model is visible from the first frame and the same frame matches when rendered in a different order. The renderer's default WebGL path left roughly the first 27 frames blank, so it now pins SwiftShader, and an automated test covers this. The Blender 5.2.3 LTS sample scene was exported to `.glb`, rendered in three.js and compared with Blender renders at frames 1, 19, 37, 55 and 72. Bevelled geometry, camera framing, material colour and rotation (56.25°, 180°, 303.75° and so on) matched. This check found that modifiers need an explicit apply option, cameras need to be exported, and the key times are one frame late unless offset; the guide now covers all three. Lights and shadows do not carry over through glTF, so shading differs. With both Blender and Playwright environment variables set, all 18 automated tests passed. GPU-backed environments, other operating systems, other three.js versions and 3D inside presentation decks remain unverified.
+
+The physics guidance in version 1.10.0 was checked on 2027-01-01 on Windows with Playwright 1.66.1, three.js 0.188, Rapier 0.21 and Blender 5.3.1. A falling ball and a pendulum collision were precomputed and exported as a 150-frame MP4. Frames matched when rendered in a different order, and four collision sounds landed at the recorded times. In Blender, rigid body motion was converted to keyframes and exported to `.glb`. Hinge and spring joints, convex hull shapes and macOS were not tested.
 
 ## Sources and outputs
 

@@ -4,7 +4,7 @@ description: Create or edit visual content using only the modules the request ne
 license: MIT (see LICENSE; bundled Pretendard, Gowun Batang and Gowun Dodum fonts are OFL-1.1)
 metadata:
   author: Chojema
-  version: "1.9.0"
+  version: "1.10.0"
 ---
 
 # Chojema Visual
@@ -20,7 +20,7 @@ metadata:
 | 요청 | 처음 읽을 문서 | 필요한 경우에만 추가 |
 | --- | --- | --- |
 | Blender 모델, 재질, 조명, 정지 이미지, 3D 애니메이션 | [3D 제작](references/blender.md) | 영상 합성은 편집, 소리가 필요하면 오디오, 웹 장면으로 넘길 때 three.js |
-| HTML 장면이나 발표 자료 안의 가벼운 실시간 3D(three.js, WebGL) | [three.js 3D](references/threejs.md) | MP4 출력은 렌더링, 실사 품질이나 복잡한 장면은 3D 제작 |
+| HTML 장면이나 발표 자료 안의 가벼운 실시간 3D(three.js, WebGL), 낙하와 충돌 같은 물리 동작 | [three.js 3D](references/threejs.md) | MP4 출력은 렌더링, 실사 품질이나 복잡한 장면은 3D 제작 |
 | AI 영상용 참조 영상, 카메라 동선과 컷 사전 설계, 프리비주얼라이제이션 | [영상 연출 가이드](references/motion-guide.md) | 대사 길이를 따를 때 내레이션 영상, 선택한 엔진의 제작 지침 |
 | 글자나 도형의 움직임, 2D 장면 | [2D 모션](references/motion.md) | MP4 출력은 렌더링 |
 | 대본·녹음으로 설명 영상이나 강의 오프닝 제작, Fish Audio나 로컬 VoxCPM2 클론 보이스 내레이션 | [내레이션 영상](references/narrated-video.md) | Fish Audio 자동 생성은 [승인 후 녹음](references/narrated-video.md#fish-audio로-자동-내레이션), 로컬 생성은 [VoxCPM2](references/narrated-video.md#로컬-voxcpm2로-자동-내레이션), 믹스는 오디오 |

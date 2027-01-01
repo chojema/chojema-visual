@@ -30,6 +30,35 @@ ffmpeg -n -framerate 24 -start_number 1 -i frames/frame_%04d.png -frames:v 72 -v
 
 새 렌더 폴더에서 시작하고 중단된 작업은 존재하는 프레임을 확인해 누락 구간만 이어 간다. 0부터 시작하는 외부 `[0, N)` 구간은 새 Blender 숏의 1~N 프레임에 대응한다. 기존 장면의 프레임 시작이 다르면 오프셋을 기록한다.
 
+## 물리 동작
+
+실사 품질의 낙하, 충돌, 무너짐은 Blender의 강체(Rigid Body)로 계산한다. HTML 장면에 넣거나 충돌 시각에 소리를 맞출 때는 [three.js의 물리 동작](threejs.md#물리-동작)을 쓴다.
+
+강체 상태로 중간 프레임만 렌더하거나 나눠 렌더하면 앞 프레임의 계산이 없어 자세가 틀릴 수 있다. 계산한 자세를 키프레임으로 바꾼 뒤 렌더하거나 `.glb`로 내보낸다. `bpy.ops.rigidbody.bake_to_keyframes`는 창 없는 실행(`-b`)에서 실패하므로 직접 키를 넣는다. 아래에서 `movers`는 움직이는 강체 목록이다.
+
+```python
+scene = bpy.context.scene
+cache = scene.rigidbody_world.point_cache
+cache.frame_start, cache.frame_end = scene.frame_start, scene.frame_end
+poses = []
+for frame in range(scene.frame_start, scene.frame_end + 1):
+    scene.frame_set(frame)
+    poses.append((frame, [obj.matrix_world.copy() for obj in movers]))
+bpy.ops.rigidbody.world_remove()
+for obj in [obj for obj in scene.objects if obj.rigid_body]:
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.rigidbody.object_remove()
+for obj in movers:
+    obj.rotation_mode = 'QUATERNION'
+for frame, matrices in poses:
+    for obj, matrix in zip(movers, matrices):
+        obj.matrix_world = matrix
+        obj.keyframe_insert('location', frame=frame)
+        obj.keyframe_insert('rotation_quaternion', frame=frame)
+```
+
+튀는 물체는 바닥과 물체 양쪽의 `restitution`을 정한다. `substeps_per_frame`을 기본값 10보다 크게 올리면 튀어 오름이 사라질 수 있으므로, 바꾼 뒤에는 높이를 다시 확인한다.
+
 ## 다른 장면과 합성할 때만
 
 투명 배경은 Film Transparent와 PNG RGBA로 출력한다. 알파가 필요한 시퀀스를 불투명 MP4로 먼저 바꾸지 않는다. 합성할 레이어의 비율, fps, 해상도와 색을 맞춘다.
