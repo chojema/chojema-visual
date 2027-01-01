@@ -20,6 +20,7 @@ The skill's description is written so agents recognize requests in English or Ko
 | Product videos | Demos built from real app screens, feature explainers, product ads | HTML, MP4 |
 | Motion showreels | Brand motif transformations, music-synced cuts | Video |
 | Footage editing | Trims, transcript-based silence removal, captions and B-roll | Edited video, edit decision list, retimed transcript |
+| Still visuals | Diagrams, charts, labeled cutaways and structure figures, and illustrations for reports and lectures | PNG, HTML source |
 | PowerPoint visual elements | Diagrams, SmartArt, shapes and connectors, graphic effects, data charts, animations and slide transitions | Editable PowerPoint (`.pptx`), previews when needed |
 | Presentations | Slide structure, per-slide motion graphics, keyboard navigation, presenter-controlled transitions | HTML slide deck, PowerPoint (`.pptx`) |
 
@@ -211,6 +212,15 @@ $chojema-visual Build a 5-slide HTML deck from outline.md.
 Make it keyboard-navigable and add motion graphics that explain the key relationships.
 ```
 
+**Labeled figure**
+
+```text
+$chojema-visual Make a PNG cutaway of a vacuum-insulated tumbler for my report.
+Label the lid, outer wall, vacuum layer and inner wall with leader lines.
+```
+
+Illustrations use the image generation built into your agent, which may count toward your account's usage limits. Without it, the skill draws in SVG or Blender. No separate API key is used.
+
 **PowerPoint animation**
 
 ```text
@@ -246,9 +256,9 @@ This design limits what is read to the type and size of the task; it is not a me
 | --- | --- |
 | [SKILL.md](SKILL.md) | Skill identifier, task routing and shared production rules |
 | [agents/openai.yaml](agents/openai.yaml) | Display name and default prompt |
-| `references/` | Guides for 3D, three.js 3D, 2D motion, narrated explainers, product videos, showreels, editing, PowerPoint visual elements, presentations, rendering and audio (in Korean) |
-| `scripts/` | HTML video renderer, transcript-based editing tools, beat grid and narration timeline calculators |
-| `assets/` | HTML video and slide deck samples, Blender scene sample, templates, synthesized audio, three Korean fonts (Pretendard, Gowun Batang, Gowun Dodum; usage in [runtime and sources](references/sources.md), in Korean) |
+| `references/` | Guides for 3D, three.js 3D, 2D motion, narrated explainers, product videos, showreels, editing, PowerPoint visual elements, still visuals, presentations, rendering and audio (in Korean) |
+| `scripts/` | HTML video and still image renderer, transcript-based editing tools, beat grid and narration timeline calculators |
+| `assets/` | HTML video and slide deck samples, labeled figure sample, Blender scene sample, templates, synthesized audio, three Korean fonts (Pretendard, Gowun Batang, Gowun Dodum; usage in [runtime and sources](references/sources.md), in Korean) |
 | [tests/helpers.test.mjs](tests/helpers.test.mjs) | Automated tests for editing, transcript conversion, beat grid, narration timeline, HTML renderer (including the first WebGL frame) and Blender sample |
 | [LICENSE](LICENSE) | MIT License |
 | [CHANGELOG.md](CHANGELOG.md) | Changes per version (in Korean) |
@@ -261,7 +271,7 @@ Run commands from the folder containing this README. Keep your actual project fi
 | Tool | Role |
 | --- | --- |
 | [motion-guide.mjs](scripts/motion-guide.mjs) | Turn a [shot plan](assets/motion-guide.json) into Blender input, a three.js preview or a Windows C++ project |
-| [render-html.mjs](scripts/render-html.mjs) | Renders local HTML that follows the frame contract to MP4 |
+| [render-html.mjs](scripts/render-html.mjs) | Renders local HTML that follows the frame contract to MP4, and still HTML to PNG |
 | [cut-silences.mjs](scripts/cut-silences.mjs) | Shortens long silences using transcript word timings |
 | [apply-cuts.mjs](scripts/apply-cuts.mjs) | Applies reviewed cut ranges and retimes the transcript |
 | [media-edit.mjs](scripts/media-edit.mjs) | Input validation, timeline handling and output protection shared by both editors |
@@ -291,7 +301,7 @@ The slide deck sample can be navigated with the arrow keys, Page Up, Page Down, 
 node --test tests/helpers.test.mjs
 ```
 
-The tests cover beat grid ranges, narration retiming, merging of cut ranges, transcript retiming, chained edits, Whisper output conversion, renderer argument checks, input validation and protection of existing files. With FFmpeg installed they also check a real edit of a synthetic video, including output streams and duration; without it those tests are skipped. Set `CHOJEMA_PLAYWRIGHT` (the Playwright package path) and, if needed, `CHOJEMA_BROWSER` (a headless Chromium executable) to test real MP4 output from the HTML renderer. Set `CHOJEMA_BLENDER` to the path of `blender.exe` (not `blender-launcher.exe`) to test building and rendering the Blender sample scene.
+The tests cover beat grid ranges, narration retiming, merging of cut ranges, transcript retiming, chained edits, Whisper output conversion, renderer argument checks, input validation and protection of existing files. With FFmpeg installed they also check a real edit of a synthetic video, including output streams and duration; without it those tests are skipped. Set `CHOJEMA_PLAYWRIGHT` (the Playwright package path) and, if needed, `CHOJEMA_BROWSER` (a headless Chromium executable) to test real MP4 and PNG output from the HTML renderer. Set `CHOJEMA_BLENDER` to the path of `blender.exe` (not `blender-launcher.exe`) to test building and rendering the Blender sample scene.
 
 The following was verified for version 1.3.1 on 2026-11-09.
 

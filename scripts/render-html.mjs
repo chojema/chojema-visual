@@ -6,7 +6,8 @@ import { dirname, extname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
-const usage = 'Usage: node render-html.mjs INPUT.html OUTPUT.mp4 --width 1920 --height 1080 --fps 30 --frames 450 [--playwright PATH] [--browser PATH] [--ffmpeg PATH]';
+const usage = `Usage: node render-html.mjs INPUT.html OUTPUT.mp4 --width 1920 --height 1080 --fps 30 --frames 450 [--playwright PATH] [--browser PATH] [--ffmpeg PATH]
+       node render-html.mjs INPUT.html OUTPUT.png --width 960 --height 640 [--scale 2] [--transparent] [--playwright PATH] [--browser PATH]`;
 
 function positiveInteger(value, name) {
   const number = Number(value);
@@ -23,7 +24,7 @@ function ffmpegRun(command, args, stdio) {
 }
 
 async function renderFrames(options, directory) {
-  const { input, width, height, fps, frames, playwrightPath, executablePath } = options;
+  const { input, width, height, fps, frames, still, scale, transparent, playwrightPath, executablePath } = options;
   const require = createRequire(input);
   let chromium;
   try {
@@ -41,7 +42,7 @@ async function renderFrames(options, directory) {
   try {
     const context = await browser.newContext({
       viewport: { width, height },
-      deviceScaleFactor: 1,
+      deviceScaleFactor: scale,
       serviceWorkers: 'block',
       offline: true,
     });
@@ -52,15 +53,15 @@ async function renderFrames(options, directory) {
     page.on('requestfailed', (request) => failures.push(`Could not load ${request.url()}`));
     await page.goto(pathToFileURL(input).href, { waitUntil: 'load', timeout: 30_000 });
     for (let frame = 0; frame < frames; frame += 1) {
-      await page.evaluate(async ({ frame, fps }) => {
-        if (typeof window.renderFrame !== 'function') {
+      await page.evaluate(async ({ frame, fps, still }) => {
+        if (!still && typeof window.renderFrame !== 'function') {
           throw new Error('The page must define window.renderFrame(frame, fps).');
         }
         let timeout;
         try {
           await Promise.race([
             Promise.resolve().then(async () => {
-              await window.renderFrame(frame, fps);
+              await window.renderFrame?.(frame, fps);
               await document.fonts.ready;
             }),
             new Promise((_, reject) => {
@@ -70,8 +71,8 @@ async function renderFrames(options, directory) {
         } finally {
           clearTimeout(timeout);
         }
-      }, { frame, fps });
-      await page.screenshot({ path: join(directory, `frame-${String(frame).padStart(8, '0')}.png`) });
+      }, { frame, fps, still });
+      await page.screenshot({ path: join(directory, `frame-${String(frame).padStart(8, '0')}.png`), omitBackground: transparent });
       if (failures.length) throw new Error(`Frame ${frame}: ${failures.join('; ')}`);
     }
   } finally {
@@ -88,6 +89,8 @@ async function main() {
       height: { type: 'string' },
       fps: { type: 'string' },
       frames: { type: 'string' },
+      scale: { type: 'string' },
+      transparent: { type: 'boolean' },
       playwright: { type: 'string' },
       browser: { type: 'string' },
       ffmpeg: { type: 'string', default: 'ffmpeg' },
@@ -102,27 +105,37 @@ async function main() {
   if (!['.html', '.htm'].includes(extname(input).toLowerCase()) || !(await stat(input)).isFile()) {
     throw new Error('Input must be a local HTML file.');
   }
-  if (extname(output).toLowerCase() !== '.mp4') throw new Error('Output must end in .mp4.');
+  const extension = extname(output).toLowerCase();
+  if (!['.mp4', '.png'].includes(extension)) throw new Error('Output must end in .mp4 or .png.');
+  const still = extension === '.png';
+  if (still && (values.fps || values.frames)) throw new Error('--fps and --frames apply only to .mp4 output.');
+  if (!still && (values.scale || values.transparent)) throw new Error('--scale and --transparent apply only to .png output.');
   const width = positiveInteger(values.width, 'width');
   const height = positiveInteger(values.height, 'height');
-  const fps = positiveInteger(values.fps, 'fps');
-  const frames = positiveInteger(values.frames, 'frames');
-  if (width % 2 || height % 2) throw new Error('Width and height must be even for yuv420p.');
+  const fps = still ? 30 : positiveInteger(values.fps, 'fps');
+  const frames = still ? 1 : positiveInteger(values.frames, 'frames');
+  const scale = still ? positiveInteger(values.scale ?? '2', 'scale') : 1;
+  if (!still && (width % 2 || height % 2)) throw new Error('Width and height must be even for yuv420p.');
   try {
     await access(output);
     throw new Error(`Output already exists: ${output}`);
   } catch (error) {
     if (error.code !== 'ENOENT') throw error;
   }
-  ffmpegRun(values.ffmpeg, ['-version'], 'ignore');
+  if (!still) ffmpegRun(values.ffmpeg, ['-version'], 'ignore');
   await mkdir(dirname(output), { recursive: true });
   const directory = await mkdtemp(join(dirname(output), '.chojema-render-'));
   try {
     await renderFrames({
-      input, width, height, fps, frames,
+      input, width, height, fps, frames, still, scale, transparent: values.transparent,
       playwrightPath: values.playwright,
       executablePath: values.browser ? resolve(values.browser) : undefined,
     }, directory);
+    if (still) {
+      await copyFile(join(directory, 'frame-00000000.png'), output, constants.COPYFILE_EXCL);
+      console.log(`${output} (${width * scale}x${height * scale})`);
+      return;
+    }
     const encoded = join(directory, 'video.mp4');
     ffmpegRun(values.ffmpeg, [
       '-hide_banner', '-loglevel', 'error', '-nostdin', '-n',

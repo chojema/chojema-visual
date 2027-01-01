@@ -559,8 +559,36 @@ test('HTML renderer rejects bad arguments before creating output', (t) => {
     [join(root, 'assets/demo.html'), out],
     [join(root, 'assets/demo.html'), out, '--width', '481', '--height', '270', '--fps', '30', '--frames', '1'],
     [join(root, 'assets/demo.html'), join(dir, 'out.mov'), '--width', '480', '--height', '270', '--fps', '30', '--frames', '1'],
+    [join(root, 'assets/demo.html'), out, '--width', '480', '--height', '270', '--fps', '30', '--frames', '1', '--scale', '2'],
+    [join(root, 'assets/demo.html'), join(dir, 'out.png'), '--width', '480', '--height', '270', '--frames', '1'],
+    [join(root, 'assets/demo.html'), join(dir, 'out.png'), '--width', '480', '--height', '270', '--scale', '0'],
   ]) assert.notEqual(run('render-html.mjs', args).status, 0, args.join(' '));
-  assert.equal(existsSync(out), false);
+  assert.deepEqual(readdirSync(dir), []);
+});
+
+test('HTML renderer writes a scaled still and keeps transparency when CHOJEMA_PLAYWRIGHT is set', (t) => {
+  if (!process.env.CHOJEMA_PLAYWRIGHT) return t.skip('Set CHOJEMA_PLAYWRIGHT (and optionally CHOJEMA_BROWSER) to run');
+  const dir = workspace(t);
+  const input = join(dir, 'still.html');
+  writeFileSync(input, '<!doctype html><style>html,body{margin:0}div{width:20px;height:20px;background:#f00}</style><div></div>');
+  const browser = process.env.CHOJEMA_BROWSER ? ['--browser', process.env.CHOJEMA_BROWSER] : [];
+  const render = (name, args) => run('render-html.mjs', [input, join(dir, name), '--playwright', process.env.CHOJEMA_PLAYWRIGHT, ...browser, '--width', '41', '--height', '30', '--ffmpeg', 'no-such-ffmpeg', ...args]);
+  const pixels = (name) => spawnSync('ffmpeg', ['-v', 'error', '-i', join(dir, name), '-f', 'rawvideo', '-pix_fmt', 'rgba', 'pipe:']).stdout;
+  for (const [name, args, scale, corner] of [['opaque.png', [], 2, [255, 255, 255, 255]], ['clear.png', ['--scale', '3', '--transparent'], 3, [0, 0, 0, 0]]]) {
+    const result = render(name, args);
+    assert.equal(result.status, 0, result.stderr);
+    const png = readFileSync(join(dir, name));
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [41 * scale, 30 * scale]);
+    const data = pixels(name);
+    assert.deepEqual([...data.subarray(0, 4)], [255, 0, 0, 255]);
+    assert.deepEqual([...data.subarray(-4)], corner);
+  }
+  const before = readFileSync(join(dir, 'opaque.png'));
+  assert.notEqual(render('opaque.png', []).status, 0, 'an existing PNG must not be overwritten');
+  assert.deepEqual(readFileSync(join(dir, 'opaque.png')), before);
+  writeFileSync(input, '<!doctype html><img src="missing.png">');
+  assert.notEqual(render('missing-image.png', []).status, 0, 'a missing image must fail');
+  assert.deepEqual(readdirSync(dir).sort(), ['clear.png', 'opaque.png', 'still.html']);
 });
 
 test('HTML renderer outputs the requested frames when CHOJEMA_PLAYWRIGHT is set', (t) => {

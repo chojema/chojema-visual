@@ -8,6 +8,8 @@
 | --- | --- |
 | Blender 모델과 장면 | 사용 가능한 Blender 연결 도구 또는 Blender 실행 파일 |
 | 로컬 HTML을 MP4로 출력 | Node.js, Playwright와 Chromium, FFmpeg |
+| 로컬 HTML을 PNG로 출력 | Node.js, Playwright와 Chromium |
+| 삽화 생성(선택) | 에이전트에 내장된 이미지 생성 기능. 없으면 SVG나 Blender로 제작하며 API 키는 쓰지 않는다 |
 | three.js 3D 장면 | 프로젝트 안에 둔 three.js 파일. MP4 출력은 위 HTML 출력 환경, 미리보기는 로컬 서버 |
 | AI 영상 연출 가이드 | Node.js와 Blender 또는 three.js. C++ 엔진은 Windows x64, MSVC, Windows SDK, Direct3D 11 GPU, Python 3.9 이상, FFmpeg(libx264)와 FFprobe |
 | 전사 기반 편집 | Node.js, 실제 편집 시 FFmpeg와 FFprobe |
@@ -28,7 +30,11 @@ PowerPoint의 도구 선택, 편집 가능성과 검증 기준은 [PowerPoint �
 
 ## 포함한 견본과 글꼴
 
-`assets`에는 HTML 영상 견본(`demo.html`)과 로컬에서 합성한 견본 오디오, HTML 발표 자료 견본, Blender 새 장면 견본, 스토리보드와 오디오 큐 서식, 글꼴이 있다. 모두 수정해 쓰는 출발점이다.
+`assets`에는 HTML 영상 견본(`demo.html`)과 로컬에서 합성한 견본 오디오, HTML 발표 자료 견본, 이름표 도해 견본(`labeled-figure.html`), Blender 새 장면 견본, 스토리보드와 오디오 큐 서식, 글꼴이 있다. 모두 수정해 쓰는 출발점이다.
+
+[정지 시각 자료](still-visuals.md)의 제작 방법 구분과 글자 없는 그림에 이름표를 얹는 방식은 [google-gemini/demolab의 research-visuals](https://github.com/google-gemini/demolab/tree/19edd061dae1c4d792928177b7b8a16f0de8e7b6/skills/research-visuals)(Apache-2.0)를 참고해 새로 작성했다. 원본의 코드와 문서는 포함하지 않는다.
+
+[글자와 그림의 연출](motion.md#글자와-그림의-연출)과 연출 점검은 [Leonxlnx/cinetic](https://github.com/Leonxlnx/cinetic/tree/07e41b240ad41e3831732b2257e491882b6c4ef3/skills/cinetic-studio) 3.1.0(MIT)을 참고해 한국어 영상에 맞게 새로 작성했다. 원본의 코드와 문서는 포함하지 않는다.
 
 견본의 제품과 문구는 가상의 예시다. 스킬의 문서, 스크립트와 견본은 [MIT 라이선스](../LICENSE)를 따르며 글꼴은 각각의 OFL 1.1 고지를 따른다.
 

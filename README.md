@@ -19,6 +19,7 @@
 | 모션 쇼릴 | 브랜드 모티프 변형, 음악 박자에 맞춘 구성 | 영상 |
 | 촬영본 편집 | 구간 삭제, 전사 기반 무음 제거, 자막과 보조 장면 구성 | 편집 영상, 편집 결정 목록, 재배치된 전사문 |
 | PowerPoint 시각 요소 | 다이어그램, 스마트아트, 도형과 연결선, 그래픽 효과, 데이터 차트, 애니메이션과 전환 | 편집 가능한 PowerPoint(`.pptx`), 필요할 때 미리보기 |
+| 정지 시각 자료 | 보고서와 강의용 도식, 차트, 이름표가 붙은 단면도와 구조도, 삽화 | PNG, HTML 원본 |
 | 발표 자료 | 장별 구성과 모션 그래픽, 키보드 탐색, 발표자가 제어하는 화면 전환 | HTML 발표 자료, PowerPoint(`.pptx`) |
 
 기존 프로젝트는 사용하는 엔진과 파일 형식을 유지합니다. PowerPoint는 단독 시각 요소 요청도 처리하며, 내용에 맞는 도식 선택, 기존 스타일 계승, 배치 정리와 접근성, 선택적 견본 재사용을 다룹니다. [PowerPoint 전문 모듈](references/powerpoint.md)은 실제 스마트아트와 네이티브 효과에 PowerPoint 자체 자동화를 우선하고, 파일 생성만 가능한 환경에서는 도구의 지원 범위를 따릅니다. 편집 가능한 개체, 데이터와 실제 재생의 검증을 구분합니다.
@@ -209,6 +210,15 @@ $chojema-visual outline.md를 바탕으로 5장짜리 HTML 발표 자료를 만�
 키보드로 넘길 수 있게 하고, 핵심 관계를 설명하는 모션 그래픽을 넣어 줘.
 ```
 
+**이름표가 붙은 도해**
+
+```text
+$chojema-visual 진공 단열 텀블러의 단면을 보고서에 넣을 PNG로 만들어 줘.
+뚜껑, 외벽, 진공층, 내벽에 한글 이름표와 지시선을 붙여 줘.
+```
+
+삽화가 필요하면 에이전트에 내장된 이미지 생성 기능을 사용합니다. 내장 기능은 계정 사용량을 소모할 수 있습니다. 기능이 없으면 SVG나 Blender로 만들며 별도 API 키는 쓰지 않습니다.
+
 **PowerPoint 애니메이션**
 
 ```text
@@ -244,9 +254,9 @@ $chojema-visual proposal.pptx의 3쪽 설명을 편집 가능한 흐름도로 �
 | --- | --- |
 | [SKILL.md](SKILL.md) | 스킬 식별자, 작업 선택과 공통 제작 지침 |
 | [agents/openai.yaml](agents/openai.yaml) | 표시 이름과 기본 호출 문구 |
-| `references/` | 3D, three.js 3D, 2D 모션, 내레이션 영상, 제품 영상, 쇼릴, 편집, PowerPoint 시각 요소, 발표 자료, 렌더링, 오디오 지침 |
-| `scripts/` | HTML 영상 렌더러, 전사 기반 편집, 박자표와 내레이션 시간표 계산 도구 |
-| `assets/` | HTML 영상과 발표 자료 견본, Blender 장면 견본, 서식, 합성 오디오, 한국어 글꼴 3종(Pretendard, Gowun Batang, Gowun Dodum. 용도는 [실행 환경과 자료 출처](references/sources.md)) |
+| `references/` | 3D, three.js 3D, 2D 모션, 내레이션 영상, 제품 영상, 쇼릴, 편집, PowerPoint 시각 요소, 정지 시각 자료, 발표 자료, 렌더링, 오디오 지침 |
+| `scripts/` | HTML 영상과 정지 이미지 렌더러, 전사 기반 편집, 박자표와 내레이션 시간표 계산 도구 |
+| `assets/` | HTML 영상과 발표 자료 견본, 이름표 도해 견본, Blender 장면 견본, 서식, 합성 오디오, 한국어 글꼴 3종(Pretendard, Gowun Batang, Gowun Dodum. 용도는 [실행 환경과 자료 출처](references/sources.md)) |
 | [tests/helpers.test.mjs](tests/helpers.test.mjs) | 편집, 전사 변환, 박자표, 내레이션 시간표, HTML 렌더러(WebGL 첫 프레임 포함), Blender 견본의 자동 검사 |
 | [LICENSE](LICENSE) | MIT 라이선스 |
 | [CHANGELOG.md](CHANGELOG.md) | 버전별 변경 기록 |
@@ -259,7 +269,7 @@ $chojema-visual proposal.pptx의 3쪽 설명을 편집 가능한 흐름도로 �
 | 도구 | 역할 |
 | --- | --- |
 | [motion-guide.mjs](scripts/motion-guide.mjs) | [숏 설계](assets/motion-guide.json)에서 Blender 입력, three.js 미리보기 또는 Windows C++ 프로젝트 생성 |
-| [render-html.mjs](scripts/render-html.mjs) | 프레임 출력 계약을 따르는 로컬 HTML을 MP4로 렌더링 |
+| [render-html.mjs](scripts/render-html.mjs) | 프레임 출력 계약을 따르는 로컬 HTML을 MP4로 렌더링, 정지 HTML을 PNG로 출력 |
 | [cut-silences.mjs](scripts/cut-silences.mjs) | 단어별 전사 시각을 바탕으로 긴 무음 구간을 줄임 |
 | [apply-cuts.mjs](scripts/apply-cuts.mjs) | 검토한 삭제 구간을 적용하고 전사문의 시각을 재배치 |
 | [media-edit.mjs](scripts/media-edit.mjs) | 두 편집기가 공유하는 입력 검증, 시간표 처리와 출력 보호 |
@@ -289,7 +299,7 @@ node scripts/beatgrid.mjs --bpm 120 --fps 30 --length 8 --chapters "도입:4,변
 node --test tests/helpers.test.mjs
 ```
 
-자동 검사는 박자표 범위, 내레이션 재동기화, 삭제 구간 병합, 전사문 시간 재배치, 연속 편집, Whisper 출력 변환, 렌더러 인자 검증, 입력 검증과 기존 파일 보호를 확인합니다. FFmpeg가 있으면 합성 영상의 실제 편집과 출력 스트림, 길이도 검사하며, 없으면 해당 실행 검사를 건너뜁니다. `CHOJEMA_PLAYWRIGHT`(Playwright 패키지 경로)와 필요하면 `CHOJEMA_BROWSER`(헤드리스 Chromium 실행 파일)를 지정하면 HTML 렌더러의 실제 MP4 출력도 검사합니다. `CHOJEMA_BLENDER`에 `blender.exe` 경로(`blender-launcher.exe` 아님)를 지정하면 Blender 견본 장면의 생성과 렌더도 검사합니다.
+자동 검사는 박자표 범위, 내레이션 재동기화, 삭제 구간 병합, 전사문 시간 재배치, 연속 편집, Whisper 출력 변환, 렌더러 인자 검증, 입력 검증과 기존 파일 보호를 확인합니다. FFmpeg가 있으면 합성 영상의 실제 편집과 출력 스트림, 길이도 검사하며, 없으면 해당 실행 검사를 건너뜁니다. `CHOJEMA_PLAYWRIGHT`(Playwright 패키지 경로)와 필요하면 `CHOJEMA_BROWSER`(헤드리스 Chromium 실행 파일)를 지정하면 HTML 렌더러의 실제 MP4와 PNG 출력도 검사합니다. `CHOJEMA_BLENDER`에 `blender.exe` 경로(`blender-launcher.exe` 아님)를 지정하면 Blender 견본 장면의 생성과 렌더도 검사합니다.
 
 버전 1.3.1, 2026. 11. 09. 기준으로 다음 범위를 확인했습니다.
 

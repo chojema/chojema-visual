@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>진공 단열 텀블러의 단면</title>
+<style>
+  @font-face { font-family: "Pretendard Variable"; src: url("fonts/PretendardVariable.woff2") format("woff2-variations"); font-weight: 45 920; font-display: block; }
+  html, body { margin: 0; overflow: hidden; background: #fff; }
+  svg { display: block; width: 100vw; height: 100vh; }
+  text { font: 500 22px "Pretendard Variable", sans-serif; fill: #111; dominant-baseline: central; }
+  #labels line { stroke: #8a9096; stroke-width: 1.5; }
+  #labels circle { fill: #111; stroke: #fff; stroke-width: 2; }
+</style>
+</head>
+<body>
+<svg viewBox="0 0 960 640" role="img" aria-label="진공 단열 텀블러의 단면. 뚜껑, 외벽, 진공층, 내벽, 음료를 표시한다.">
+  <!-- 이 그룹을 <image id="figure" href="cutout.png" x y width height/>로 바꿔 쓴다. 비율을 단순화한 개념도다. -->
+  <g id="figure">
+    <rect x="352" y="60" width="256" height="44" rx="12" fill="#3b4148"/>
+    <path d="M364 104H596L572 556Q570 580 546 580H414Q390 580 388 556Z" fill="#9aa1a8"/>
+    <path d="M376 104H584L561 550Q559 568 541 568H419Q401 568 399 550Z" fill="#eef1f3"/>
+    <path d="M402 104H558L538 526Q537 540 523 540H437Q423 540 422 526Z" fill="#9aa1a8"/>
+    <path d="M414 104H546L527 520Q526 528 518 528H442Q434 528 433 520Z" fill="#fff"/>
+    <path d="M418 190H542L527 520Q526 528 518 528H442Q434 528 433 520Z" fill="#c8773a"/>
+  </g>
+  <g id="labels"></g>
+</svg>
+<script>
+  // x, y는 부품 위의 끝점, side는 이름표를 놓을 쪽, at은 이름표의 높이다. 모두 viewBox 좌표다.
+  const labels = [
+    { text: '뚜껑', x: 590, y: 82, side: 'right', at: 82 },
+    { text: '외벽', x: 375, y: 200, side: 'left', at: 200 },
+    { text: '진공층', x: 568, y: 240, side: 'right', at: 240 },
+    { text: '내벽', x: 417, y: 300, side: 'left', at: 300 },
+    { text: '음료', x: 480, y: 400, side: 'right', at: 400 },
+  ];
+  const group = document.getElementById('labels');
+  const add = (name, attributes, text = '') => {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', name);
+    for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+    node.textContent = text;
+    group.append(node);
+  };
+  for (const { text, x, y, side, at } of labels) {
+    const right = side === 'right';
+    const end = right ? 700 : 260;
+    add('line', { x1: x, y1: y, x2: end, y2: at });
+    add('circle', { cx: x, cy: y, r: 5 });
+    add('text', { x: end + (right ? 12 : -12), y: at, 'text-anchor': right ? 'start' : 'end' }, text);
+  }
+</script>
+</body>
+</html>

@@ -58,4 +58,6 @@ node "<skill>/scripts/render-html.mjs" "<skill>/assets/demo.html" demo.mp4 --pla
 ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=codec_name,width,height,avg_frame_rate,nb_read_frames,duration,color_space,color_primaries,color_transfer -of json demo.mp4
 ```
 
+출력 이름이 `.png`이면 같은 렌더러가 정지 이미지 한 장을 만든다. 옵션은 [정지 시각 자료](still-visuals.md#png-출력)에 있다.
+
 [Playwright 브라우저 문서](https://playwright.dev/docs/browsers)

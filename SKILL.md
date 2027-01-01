@@ -1,10 +1,10 @@
 ---
 name: chojema-visual
-description: Create or edit visual content using only the modules the request needs - Blender models, materials, lighting, renders and 3D animation; AI video motion guides and 3D camera previs; lightweight three.js/WebGL 3D in HTML scenes and decks; 2D motion graphics and HTML/SVG/Canvas scenes rendered to MP4; narrated explainers with speech-timed captions and visuals, including approved Fish Audio or local VoxCPM2 narration with a cloned voice; product demos, ads and music-synced showreels; footage editing, transcription, silence removal, subtitles and audio; animated HTML decks; and editable PowerPoint (.pptx) visual elements, diagrams, SmartArt, shapes, graphics, data charts, animations and slide transitions. Use for a single element or slide fix through multi-scene productions in English or Korean (블렌더, 웹 3D, AI 영상 연출 가이드, 모션 그래픽, 대본·녹음 기반 설명 영상, 내레이션, 클론 보이스, 영상 편집, 발표 자료, 파워포인트, 스마트아트, 다이어그램, 도형, 차트, 애니메이션, 전환 효과).
+description: Create or edit visual content using only the modules the request needs - Blender models, materials, lighting, renders and 3D animation; AI video motion guides and 3D camera previs; lightweight three.js/WebGL 3D in HTML scenes and decks; 2D motion graphics and HTML/SVG/Canvas scenes rendered to MP4; narrated explainers with speech-timed captions and visuals, including approved Fish Audio or local VoxCPM2 narration with a cloned voice; product demos, ads and music-synced showreels; footage editing, transcription, silence removal, subtitles and audio; animated HTML decks; still diagrams, charts and labeled illustrations (PNG); and editable PowerPoint (.pptx) visual elements, diagrams, SmartArt, shapes, graphics, data charts, animations and slide transitions. Use for a single element or slide fix through multi-scene productions in English or Korean (블렌더, 웹 3D, AI 영상 연출 가이드, 모션 그래픽, 대본·녹음 기반 설명 영상, 내레이션, 클론 보이스, 영상 편집, 발표 자료, 파워포인트, 삽화, 단면도, 스마트아트, 다이어그램, 도형, 차트, 애니메이션, 전환 효과).
 license: MIT (see LICENSE; bundled Pretendard, Gowun Batang and Gowun Dodum fonts are OFL-1.1)
 metadata:
   author: Chojema
-  version: "1.8.0"
+  version: "1.9.0"
 ---
 
 # Chojema Visual
@@ -28,6 +28,7 @@ metadata:
 | 브랜드 쇼릴, 음악 박자에 맞춘 영상 | [모션 쇼릴](references/showreel.md) | 사용하는 엔진의 제작 지침, 오디오 |
 | 자르기, 전사, 무음 제거, 실수 편집, 자막, 촬영본 합성 | [영상 편집](references/editing.md) | 새 장면이 필요할 때만 2D나 3D |
 | PowerPoint 시각 요소, 다이어그램, 스마트아트, 도형, 그래픽, 차트, 애니메이션과 전환 효과 | [PowerPoint 시각 요소](references/powerpoint.md) | XML 이동 경로와 회전 예제가 필요할 때만 발표 자료의 해당 절 |
+| 보고서, 강의 자료, 블로그용 정지 도식과 차트, 이름표가 붙은 단면도와 구조도, 삽화(PNG) | [정지 시각 자료](references/still-visuals.md) | 정확한 입체 형상은 3D 제작, 편집 가능한 PowerPoint 개체는 PowerPoint 시각 요소 |
 | HTML 발표 자료, 여러 장의 발표 구성 | [발표 자료](references/presentations.md) | PowerPoint 출력은 PowerPoint 시각 요소, 장 안의 실시간 3D는 three.js, 별도 3D 자산은 3D |
 
 ## 실행 범위
@@ -47,6 +48,6 @@ metadata:
 
 ## 조건부 공통 자료
 
-- [렌더링](references/rendering.md): 새 로컬 HTML의 프레임 출력, 화면 녹화 삽입, MP4 내보내기. 기존 HyperFrames/GSAP 프로젝트는 [2D 모션](references/motion.md)의 해당 절을 사용한다.
+- [렌더링](references/rendering.md): 새 로컬 HTML의 프레임 출력, 화면 녹화 삽입, MP4 내보내기. 정지 PNG는 [정지 시각 자료](references/still-visuals.md#png-출력)를 따른다. 기존 HyperFrames/GSAP 프로젝트는 [2D 모션](references/motion.md)의 해당 절을 사용한다.
 - [오디오](references/audio.md): 소리를 요청했거나 영상에 필요할 때만 읽는다. 무음 작업에 음악이나 내레이션을 추가하지 않는다.
 - [실행 환경과 자료 출처](references/sources.md): 실행 조건, 도구 검사와 글꼴 사용 조건을 확인할 때만 읽는다. 견본과 글꼴은 결과물 제작에 쓸 파일이며 지침처럼 모두 읽지 않는다.
